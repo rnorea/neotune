@@ -22,4 +22,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # 4. Bind dynamically to Render's assigned port using shell form
-CMD uvicorn main:app --host 0.0.0.0 --port $PORT
+CMD uvicorn server5:app --host 0.0.0.0 --port $PORT
