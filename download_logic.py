@@ -110,8 +110,11 @@ def run_sync_download(url_str: str,
 
             print('yt dlp succeed')
             return new_path, title
-    except:
-        print('yt dlp fails')
+    except Exception as e:
+        print('❌ yt dlp block caught an internal error:')
+        print(f"Error Type: {type(e).__name__}")
+        print(f"Error Message: {e}")# This prints the exact line number of the crash
+        return None, None
 # async def run_sync_download2(url_str: str,             
 #                       format_type: str,               
 #                       limit_length = None):
