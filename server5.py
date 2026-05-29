@@ -24,9 +24,6 @@ async def lifespan(app: FastAPI):
     await bot_app.start()
     
     print("FastAPI & Telegram Engine are fully synchronized!")
-    if bot_app.updater:
-        await bot_app.updater.start_polling(drop_pending_updates=False)
-    
     yield
     
     if bot_app.updater:
