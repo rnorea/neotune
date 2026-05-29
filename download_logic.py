@@ -49,8 +49,6 @@ def get_out_opt(format_type: str, out_path: str, *, no_playlist = None, limit_mp
             'outtmpl': out_path,
             'match_filter': limit_duration_s(limit_mp3),
             'noplaylist': no_playlist,
-            'js_runtimes': 'deno',            
-            'remote_components': 'ejs:npm',
             'postprocessors': [{
                 'key': 'FFmpegExtractAudio',
                 'preferredcodec': 'mp3',
@@ -66,9 +64,7 @@ def get_out_opt(format_type: str, out_path: str, *, no_playlist = None, limit_mp
             'format': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
             'outtmpl': out_path,
             'noplaylist': no_playlist,
-            'match_filter': limit_duration_s(limit_mp4),
-            'merge_output_format': 'mp4',
-            'js_runtimes': 'deno',            
+            'match_filter': limit_duration_s(limit_mp4),        
             'remote_components': 'ejs:npm',
         },
         'webm': {
@@ -79,8 +75,6 @@ def get_out_opt(format_type: str, out_path: str, *, no_playlist = None, limit_mp
             'nocheckcertificate': True,
             'format': 'bestvideo[ext=webm]+bestaudio/best[ext=webm]/best',
             'merge_output_format': 'webm',
-            'js_runtimes': 'deno',            
-            'remote_components': 'ejs:npm',
             'outtmpl': out_path,
             'noplaylist': no_playlist,
             'match_filter': limit_duration_s(limit_webm),
