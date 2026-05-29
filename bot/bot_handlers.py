@@ -101,14 +101,6 @@ async def mp4_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         print("⚠️ Warning: /etc/secrets/cookies.txt not found!")
 
-    os.makedirs(download_dir, exist_ok=True)
-
-    if os.path.exists(original_cookie_path):
-        shutil.copy2(original_cookie_path, writable_cookie_path)
-        print("Cookies successfully copied to writable directory.")
-    else:
-        print("⚠️ Warning: /etc/secrets/cookies.txt not found!")
-
 
     try:
         print('Start downloading process')
@@ -118,8 +110,7 @@ async def mp4_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
             out_path, 
             format_type,
             download_dir,
-            None,
-            600,
+            limit_length = 600,
             cookies_file = writable_cookie_path
         )
     

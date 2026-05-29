@@ -97,7 +97,8 @@ def run_sync_download(url_str: str,
                       format_type: str,         
                       folder_path: str,         
                       background_tasks: BackgroundTasks = None,
-                      limit_length = None,*,
+                      *,
+                      limit_length = None,
                       cookies_file = None):
 
     opts = get_out_opt(format_type, out_path, limit_length=limit_length, cookies_file=cookies_file)
