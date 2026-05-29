@@ -43,7 +43,7 @@ def get_out_opt(format_type: str, out_path: str, *, no_playlist = None, limit_mp
             'http_headers': {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)...',
             },
-            'js_runtimes': ['node'],
+            # 'js_runtimes': ['node'],
             'cookiefile': '/etc/secrets/cookies.txt',
             'nocheckcertificate': True,
             'format': 'bestaudio',
@@ -60,7 +60,7 @@ def get_out_opt(format_type: str, out_path: str, *, no_playlist = None, limit_mp
             'http_headers': {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)...',
             },
-            'js_runtimes': ['node'],
+            # 'js_runtimes': ['node'],
             'cookiefile': '/etc/secrets/cookies.txt',
             'nocheckcertificate': True,
             'format': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
@@ -73,7 +73,7 @@ def get_out_opt(format_type: str, out_path: str, *, no_playlist = None, limit_mp
             'http_headers': {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)...',
             },
-            'js_runtimes': ['node'],
+            # 'js_runtimes': ['node'],
             'cookiefile': '/etc/secrets/cookies.txt',
             'nocheckcertificate': True,
             'format': 'bestvideo[ext=webm]+bestaudio/best[ext=webm]/best',
@@ -94,22 +94,24 @@ def run_sync_download(url_str: str,
                       limit_length = None):
 
     opts = get_out_opt(format_type, out_path, limit_length=limit_length)
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url_str, download=True)
+            file_path = ydl.prepare_filename(info)
+            
+            new_path = os.path.splitext(file_path)[0] + f".{format_type}"
+            title = info['title']
 
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url_str, download=True)
-        file_path = ydl.prepare_filename(info)
-        
-        new_path = os.path.splitext(file_path)[0] + f".{format_type}"
-        title = info['title']
+            if background_tasks:
+                background_tasks.add_task(
+                    cleanup, 
+                    folder_path,
+                    300)
 
-        if background_tasks:
-            background_tasks.add_task(
-                cleanup, 
-                folder_path,
-                300)
-
-        return new_path, title
-    
+            print('yt dlp succeed')
+            return new_path, title
+    except:
+        print('yt dlp fails')
 # async def run_sync_download2(url_str: str,             
 #                       format_type: str,               
 #                       limit_length = None):

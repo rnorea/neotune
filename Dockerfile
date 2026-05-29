@@ -1,23 +1,35 @@
 # Start with a clean Python base image
 FROM python:3.11-slim
 
-# Install curl (needed to pull the Node.js installation script)
-RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+# Set the environment variable to silence the pip root warning
+ENV PIP_ROOT_USER_ACTION=ignore
 
-# Install Node.js 20 globally (provides the 'node' runtime executable for yt-dlp)
-# Replace the node block with this to use Deno instead
+# Install system dependencies (Adding 'unzip' for Deno and 'curl/ffmpeg' for yt-dlp)
+RUN apt-get update && apt-get install -y \
+    curl \
+    unzip \
+    ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Deno globally
 RUN curl -fsSL https://deno.land/x/install/install.sh | sh
+
+# Make sure Docker and yt-dlp can find the deno binary
 ENV PATH="/root/.deno/bin:$PATH"
 
+# Test that Deno is installed successfully right here in the build logs
 RUN deno --version
+
 # Set the working directory inside the container
 WORKDIR /app
 
-# Copy and install Python dependencies (make sure yt-dlp and yt-dlp-ejs are in your requirements.txt)
+# Copy and install Python dependencies
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt && \
+    pip install --no-cache-dir "yt-dlp[default]" yt-dlp-ejs
 
-# Copy the rest of your FastAPI application code into /app
+# Copy the rest of your application code into /app
 COPY . .
 
 # Inform Docker that the container listens on port 8000
