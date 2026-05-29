@@ -5,10 +5,11 @@ FROM python:3.11-slim
 RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
 
 # Install Node.js 20 globally (provides the 'node' runtime executable for yt-dlp)
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && \
-    apt-get install -y nodejs && \
-    rm -rf /var/lib/apt/lists/*
-RUN node -v
+# Replace the node block with this to use Deno instead
+RUN curl -fsSL https://deno.land/x/install/install.sh | sh
+ENV PATH="/root/.deno/bin:$PATH"
+
+RUN deno --version
 # Set the working directory inside the container
 WORKDIR /app
 
