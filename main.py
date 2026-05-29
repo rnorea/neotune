@@ -10,7 +10,7 @@ from download_logic import run_sync_download
 from schemas import ProcessRequest, DownloadRequest, ProcessOut
 from telegram import Update
 from dotenv import load_dotenv
-
+import shutil
 from bot.bot_main import ptb_app as bot_app
 
 
@@ -25,16 +25,18 @@ async def lifespan(app: FastAPI):
     
     print("FastAPI & Telegram Engine are fully synchronized!")
     yield
-    
-    if bot_app.updater:
-        await bot_app.updater.stop()
+
 
     await bot_app.stop()
     await bot_app.shutdown()
 
     print('Everything is shut down')
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(  lifespan=lifespan,
+                docs_url=None,
+                redoc_url=None,
+                openapi_url=None,
+            )
 
 
 @app.get('/')
@@ -74,6 +76,17 @@ async def download(payload: ProcessRequest,
     download_dir = os.path.expanduser(f"~/temp/{user_id}")
     out_path = os.path.join(download_dir, f'%(title)s.%(ext)s')
 
+    original_cookie_path = '/etc/secrets/cookies.txt' #for render server
+    writable_cookie_path = os.path.join(download_dir, 'cookies.txt')
+
+    os.makedirs(download_dir, exist_ok=True)
+    
+    if os.path.exists(original_cookie_path):
+        shutil.copy2(original_cookie_path, writable_cookie_path)
+        print("Cookies successfully copied to writable directory.")
+    else:
+        print("⚠️ Warning: /etc/secrets/cookies.txt not found!")
+
     try:
         file_path, raw_title = await asyncio.to_thread(
             run_sync_download, 
@@ -104,11 +117,20 @@ async def process(payload: ProcessRequest, background_tasks: BackgroundTasks):
     format_type = payload.format_type
 
     user_id = uuid.uuid4()
-
+    
     download_dir = os.path.expanduser(f"~/temp/{user_id}")
     out_path = os.path.join(download_dir, f'%(title)s.%(ext)s')
 
-    start = time.time()
+    original_cookie_path = '/etc/secrets/cookies.txt' #for render server
+    writable_cookie_path = os.path.join(download_dir, 'cookies.txt')
+
+    os.makedirs(download_dir, exist_ok=True)
+    
+    if os.path.exists(original_cookie_path):
+        shutil.copy2(original_cookie_path, writable_cookie_path)
+        print("Cookies successfully copied to writable directory.")
+    else:
+        print("⚠️ Warning: /etc/secrets/cookies.txt not found!")
 
     try:
         file_path, raw_title = await asyncio.to_thread(
@@ -125,7 +147,6 @@ async def process(payload: ProcessRequest, background_tasks: BackgroundTasks):
         print("absolute path:", abs_path)
         print("filename", raw_title)
 
-        print('time took: ', time.time()-start)
         return {
             "user_id": f"{user_id}"
         }

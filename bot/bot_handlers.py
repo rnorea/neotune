@@ -34,7 +34,7 @@ async def mp3_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     writable_cookie_path = os.path.join(download_dir, 'cookies.txt')
 
     os.makedirs(download_dir, exist_ok=True)
-    
+
     if os.path.exists(original_cookie_path):
         shutil.copy2(original_cookie_path, writable_cookie_path)
         print("Cookies successfully copied to writable directory.")
@@ -87,12 +87,19 @@ async def mp4_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     user_id = uuid.uuid4()
     
-    current_working_dir = os.getcwd() # This will be '/app' on Render
-    download_dir = os.path.join(current_working_dir, "temp", str(user_id))
+    download_dir = os.path.expanduser(f"~/temp/{user_id}")
     out_path = os.path.join(download_dir, f'%(title)s.%(ext)s')
 
     original_cookie_path = '/etc/secrets/cookies.txt' #for render server
     writable_cookie_path = os.path.join(download_dir, 'cookies.txt')
+
+    os.makedirs(download_dir, exist_ok=True)
+    
+    if os.path.exists(original_cookie_path):
+        shutil.copy2(original_cookie_path, writable_cookie_path)
+        print("Cookies successfully copied to writable directory.")
+    else:
+        print("⚠️ Warning: /etc/secrets/cookies.txt not found!")
 
     os.makedirs(download_dir, exist_ok=True)
 
@@ -199,18 +206,14 @@ async def raw_url(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     user_id = uuid.uuid4()
     
-    current_working_dir = os.getcwd() # This will be '/app' on Render
-    download_dir = os.path.join(current_working_dir, "temp", str(user_id))
-
-
-    # download_dir = os.path.expanduser(f"~/temp/{user_id}")
+    download_dir = os.path.expanduser(f"~/temp/{user_id}")
     out_path = os.path.join(download_dir, f'%(title)s.%(ext)s')
 
     original_cookie_path = '/etc/secrets/cookies.txt' #for render server
     writable_cookie_path = os.path.join(download_dir, 'cookies.txt')
 
     os.makedirs(download_dir, exist_ok=True)
-
+    
     if os.path.exists(original_cookie_path):
         shutil.copy2(original_cookie_path, writable_cookie_path)
         print("Cookies successfully copied to writable directory.")
