@@ -1,18 +1,25 @@
 FROM python:3.11-slim
 
-# Install Node.js + ffmpeg
-RUN apt-get update && apt-get install -y curl gnupg ffmpeg \
-    && mkdir -p /etc/apt/keyrings \
-    && curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg \
-    && echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_18.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list \
-    && apt-get update && apt-get install -y nodejs \
+# 1. Install system tools and ffmpeg (needed to merge high-quality video+audio streams)
+RUN apt-get update && apt-get install -y \
+    curl \
+    unzip \
+    ffmpeg \
     && rm -rf /var/lib/apt/lists/*
+
+# 2. Install Deno (The recommended JS runtime for modern yt-dlp challenges)
+RUN curl -fsSL https://deno.land/x/install/install.sh | sh
+ENV DENO_INSTALL="/root/.deno"
+ENV PATH="$DENO_INSTALL/bin:$PATH"
 
 WORKDIR /app
 
 COPY requirements.txt .
+
+# 3. Install dependencies from requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-CMD uvicorn server5:app --host 0.0.0.0 --port $PORT
+# 4. Bind dynamically to Render's assigned port using shell form
+CMD uvicorn main:app --host 0.0.0.0 --port $PORT
