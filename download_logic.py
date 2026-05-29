@@ -25,7 +25,11 @@ def limit_duration_s(d):
         return None
     return duration_filter
 
-def get_out_opt(format_type: str, out_path: str, *, no_playlist = None, limit_mp3 = None, limit_length):
+def get_out_opt(format_type: str, out_path: str, 
+                *, 
+                no_playlist = None, 
+                limit_mp3 = None, limit_length,
+                cookies_file = None):
     if not limit_length:
         limit_mp3 = LIMIT_AUDIO_DURATION # one hour 
         limit_mp4 = LIMIT_VIDEO_DURATION # half an hour
@@ -38,13 +42,15 @@ def get_out_opt(format_type: str, out_path: str, *, no_playlist = None, limit_mp
     if not no_playlist:
         no_playlist = True
 
+    if not cookies_file:
+        cookies_file = '/etc/secrets/cookies.txt'
     opts = {
         'mp3': {
             'http_headers': {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)...',
             },
             # 'js_runtimes': ['node'],
-            'cookiefile': '/etc/secrets/cookies.txt',
+            'cookiefile': cookies_file,
             'nocheckcertificate': True,
             'format': 'bestaudio',
             'outtmpl': out_path,
@@ -91,9 +97,12 @@ def run_sync_download(url_str: str,
                       format_type: str,         
                       folder_path: str,         
                       background_tasks: BackgroundTasks = None,
-                      limit_length = None):
+                      limit_length = None,*,
+                      cookies_file = None):
 
-    opts = get_out_opt(format_type, out_path, limit_length=limit_length)
+    opts = get_out_opt(format_type, out_path, limit_length=limit_length, cookies_file=cookies_file)
+
+
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url_str, download=True)

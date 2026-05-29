@@ -30,6 +30,15 @@ async def mp3_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     download_dir = os.path.expanduser(f"~/temp/{user_id}")
     out_path = os.path.join(download_dir, f'%(title)s.%(ext)s')
 
+    original_cookie_path = '/etc/secrets/cookies.txt' #for render server
+    writable_cookie_path = os.path.join(download_dir, 'cookies.txt')
+
+    if os.path.exists(original_cookie_path):
+        shutil.copy2(original_cookie_path, writable_cookie_path)
+        print("Cookies successfully copied to writable directory.")
+    else:
+        print("⚠️ Warning: /etc/secrets/cookies.txt not found!")
+
     try:
         print('Start downloading process')
         file_path, raw_title = await asyncio.to_thread(
@@ -37,7 +46,8 @@ async def mp3_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
             url_str, 
             out_path, 
             format_type,
-            download_dir
+            download_dir,
+            cookies_file = writable_cookie_path
         )
         
         print('file downloaded')
