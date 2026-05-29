@@ -33,6 +33,8 @@ async def mp3_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     original_cookie_path = '/etc/secrets/cookies.txt' #for render server
     writable_cookie_path = os.path.join(download_dir, 'cookies.txt')
 
+    os.makedirs(download_dir, exist_ok=True)
+    
     if os.path.exists(original_cookie_path):
         shutil.copy2(original_cookie_path, writable_cookie_path)
         print("Cookies successfully copied to writable directory.")
@@ -91,6 +93,8 @@ async def mp4_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     original_cookie_path = '/etc/secrets/cookies.txt' #for render server
     writable_cookie_path = os.path.join(download_dir, 'cookies.txt')
+
+    os.makedirs(download_dir, exist_ok=True)
 
     if os.path.exists(original_cookie_path):
         shutil.copy2(original_cookie_path, writable_cookie_path)
@@ -204,6 +208,8 @@ async def raw_url(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     original_cookie_path = '/etc/secrets/cookies.txt' #for render server
     writable_cookie_path = os.path.join(download_dir, 'cookies.txt')
+
+    os.makedirs(download_dir, exist_ok=True)
 
     if os.path.exists(original_cookie_path):
         shutil.copy2(original_cookie_path, writable_cookie_path)
