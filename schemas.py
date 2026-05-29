@@ -1,0 +1,20 @@
+from pydantic import BaseModel, HttpUrl
+from typing import Literal
+
+class ProcessRequest(BaseModel):
+    url: HttpUrl
+    media_type: Literal['audio','video' ]
+    format_type: Literal[ 'mp3', 'mp4']
+
+class ProcessOut(BaseModel):
+    user_id: str
+
+class DownloadRequest(BaseModel):
+    user_id: str
+    media_type: Literal['audio','video' ]
+    format_type: Literal[ 'mp3', 'mp4']
+
+class TelegramUpdate(BaseModel):
+    update_id: int
+    message: dict = None
+    callback_query: dict = None
