@@ -43,6 +43,7 @@ def get_out_opt(format_type: str, out_path: str, *, no_playlist = None, limit_mp
             'http_headers': {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)...',
             },
+            'js_runtimes': ['node'],
             'cookiefile': '/etc/secrets/cookies.txt',
             'nocheckcertificate': True,
             'format': 'bestaudio',
@@ -59,6 +60,7 @@ def get_out_opt(format_type: str, out_path: str, *, no_playlist = None, limit_mp
             'http_headers': {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)...',
             },
+            'js_runtimes': ['node'],
             'cookiefile': '/etc/secrets/cookies.txt',
             'nocheckcertificate': True,
             'format': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
@@ -71,6 +73,7 @@ def get_out_opt(format_type: str, out_path: str, *, no_playlist = None, limit_mp
             'http_headers': {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)...',
             },
+            'js_runtimes': ['node'],
             'cookiefile': '/etc/secrets/cookies.txt',
             'nocheckcertificate': True,
             'format': 'bestvideo[ext=webm]+bestaudio/best[ext=webm]/best',
