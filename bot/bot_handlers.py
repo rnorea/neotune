@@ -2,7 +2,7 @@ import os
 from telegram import Update
 from telegram.ext import ContextTypes
 import uuid
-from download_logic import run_sync_download
+from process_logic.download_logic import run_sync_download
 import asyncio
 import shutil
 

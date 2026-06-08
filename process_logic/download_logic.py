@@ -43,7 +43,12 @@ def get_out_opt(format_type: str, out_path: str,
         no_playlist = True
 
     if not cookies_file:
-        cookies_file = '/etc/secrets/cookies.txt'
+        if os.path.exists('/etc/secrets/cookies.txt'):
+            cookies_file = '/etc/secrets/cookies.txt'
+        else: 
+            cookies_file = '../cookies.txt'
+
+
     opts = {
         'mp3': {
             'http_headers': {
@@ -108,7 +113,8 @@ def run_sync_download(url_str: str,
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url_str, download=True)
             file_path = ydl.prepare_filename(info)
-            
+            duration = info['duration']
+
             new_path = os.path.splitext(file_path)[0] + f".{format_type}"
             title = info['title']
 

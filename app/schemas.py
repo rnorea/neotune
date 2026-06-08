@@ -8,6 +8,8 @@ class ProcessRequest(BaseModel):
 
 class ProcessOut(BaseModel):
     user_id: str
+    title: str
+    size: str
 
 class DownloadRequest(BaseModel):
     user_id: str

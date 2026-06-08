@@ -6,11 +6,13 @@ import os
 load_dotenv()
 
 BOT_TOKEN = os.getenv('BOT_TOKEN')
-BACKEND_URL = 'https://neotune.onrender.com'
+BACKEND_URL = os.getenv('BACKEND_URL')
+NGROK_URL = os.getenv("NGROK_URL")
 SECRET_TOKEN = os.getenv('SECRET_TOKEN')
-async def set_webhook():
+
+async def set_webhook(entry_point_url = BACKEND_URL):
     bot = Bot(token=BOT_TOKEN)
-    webhook_url = f"{BACKEND_URL}/neotunebot"
+    webhook_url = f"{entry_point_url}/api/neotunebot"
     
     success = await bot.set_webhook(
         url=webhook_url,
@@ -27,4 +29,5 @@ async def delete_webhook():
 
 
 if __name__ == "__main__":
-    asyncio.run(set_webhook())
+    asyncio.run(set_webhook(NGROK_URL))
+    # asyncio.run(delete_webhook())
