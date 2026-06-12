@@ -129,6 +129,7 @@ def run_sync_download(url_str: str,
             
             bytes_on_disk = os.path.getsize(new_path)
             mb_on_disk = bytes_on_disk / (1024 * 1024) 
+            mb_on_disk = f'{mb_on_disk:.2f} MB'
 
             platform = 'telegram'
             if background_tasks:
@@ -146,7 +147,7 @@ def run_sync_download(url_str: str,
               'duration': duration,
               'title': raw_title,
               'url': url_str,
-              'size': f'{mb_on_disk:.2f} MB'
+              'size': mb_on_disk
               })
 
             return_obj = {
@@ -154,7 +155,7 @@ def run_sync_download(url_str: str,
                 'file_path': new_path,
                 'title': raw_title,
                 'duration': duration,
-                'size': f'{mb_on_disk:.2f} MB'
+                'size': mb_on_disk
             }
 
             print('\n===> yt dlp succeed')

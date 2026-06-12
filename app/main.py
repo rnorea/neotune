@@ -29,13 +29,13 @@ async def lifespan(app: FastAPI):
     await bot_app.initialize()
     await bot_app.start()
     
-    print("FastAPI & Telegram Engine are fully synchronized!")
+    print("\n==> FastAPI & Telegram Engine are fully synchronized!")
     yield
 
     await bot_app.stop()
     await bot_app.shutdown()
 
-    print('Everything is shut down')
+    print('\n==> Everything is shut down')
 
 
 app = FastAPI(
@@ -59,6 +59,7 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.get('/')
 def home_page():
+    print('\n==> Load Frontend')
     return FileResponse(os.path.join("static", "index.html"))
 
 
@@ -79,6 +80,8 @@ async def telegram_webhook(
     
     update = Update.de_json(data, bot_app.bot)
     await bot_app.process_update(update) 
+
+    print('\n==> Telegram Request')
 
     return {"status": "ok"}
 
@@ -130,6 +133,8 @@ async def telegram_webhook(
 
 @app.post('/api/process', response_model=ProcessOut, status_code=201)
 async def process(payload: ProcessRequest, background_tasks: BackgroundTasks):
+    print('\n==>  Frontend Process Request')
+
     url_str = str(payload.url)
     media_type = payload.media_type
     format_type = payload.format_type
@@ -139,14 +144,15 @@ async def process(payload: ProcessRequest, background_tasks: BackgroundTasks):
             run_sync_download, 
             url_str, 
             media_type,
-            format_type
+            format_type,
+            background_tasks
         )
 
         abs_path = os.path.abspath(info['file_path'])
-        print('\n===> file processed')
-        print("===>absolute path:", abs_path)
-        print("===>filename", info['title'])
-        print(f'\n\nsize: {info['size']}')
+        print('\n---> file processed')
+        print("---> absolute path: ", abs_path)
+        print("---> filename: ", info['title'])
+        print(f'---> size: {info['size']}')
         return {
             "user_id": f"{info['user_id']}",
             'title': f"{info['title']}.{format_type}",
@@ -159,6 +165,8 @@ async def process(payload: ProcessRequest, background_tasks: BackgroundTasks):
 
 @app.post('/api/download')
 def download_processed_file(payload: DownloadRequest):
+    print('\n==> Frontend Download Request')
+
     user_id = payload.user_id
     media_type = payload.media_type
     format_type = payload.format_type
@@ -183,10 +191,9 @@ def download_processed_file(payload: DownloadRequest):
             }
         }
 
-        print('title: ', title)
-        print('download file path: ', file_path)
-
-        print('file found. sending ... ')
+        print('---> title: ', title)
+        print('---> download file path: ', file_path)
+        print('---> file found. sending ... ')
 
         return FileResponse(
             path=file_path, 

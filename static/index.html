@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Neotune — Media Downloader</title>
+  <title>neoTune — Media Downloader</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Pixelify+Sans:wght@400..700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
   <link rel="icon" type="image/png" href="/static/neptune.png">
 </head>
 <body>
 
   <nav>
-    <a href="#hero" class="nav-logo">neo<span>tune</span></a>
+    <a href="#hero" class="nav-logo">neo<em>Tune</em></a>
     <div class="nav-links">
       <a href="#download-section">Download</a>
       <a href="#about">About</a>
@@ -23,8 +24,8 @@
 
   <section id="hero" class="section top-section">
     <div class="hero-top">
-      <a href="#download-section" class="hero-tag">⬇ Open Media Downloader</a>
-      <h1 class="hero-title">Download any video<br><em>or audio</em></h1>
+      <a href="#download-section" class="hero-tag ">⬇ Open Media Downloader</a>
+      <h1 class="hero-title doto-text">Download any <br><em>video or audio</em></h1>
       <!-- <p class="hero-sub">Paste a link, pick your format, and grab the file — no accounts, no bloat.</p> -->
       <p class="hero-sub">Support platform: YouTube, TikTok, Instagram, and hundreds other</p>
     </div>
@@ -36,6 +37,9 @@
   <section id="download-section" class="section top-section">
     <!-- <div class="section-tag">// Download</div>
     <h2 class="section-title">Process &amp; <em>Download</em></h2> -->
+
+    <div class="section-tag">// Download</div>
+
     <div id='card' class="card">    
       <div class="card-1">
 
@@ -61,7 +65,7 @@
         </span>
         
         <div id="preview-box">
-          <div class="preview-label" style="margin-top:1.2rem">▶ Preview</div>
+          <div class="preview-label">▶ Preview</div>
           <div id="box" class="iframe-container">
             <div class="iframe-placeholder-text" id="iframe-placeholder-text">No video</div>
             <iframe 
@@ -81,31 +85,37 @@
             <div class="meta-source" id="meta-source">youtube.com</div>
           </div>
         </div> -->
+        
         <div class="row options-row disabled-dim">
-          <div>
-            <div class="opt-label">Media type</div>
-            <div class="toggle-group">
-              <button class="toggle-btn active" data-type="video" id="type-video">Video</button>
-              <button class="toggle-btn" data-type="audio" id="type-audio">Audio</button>
+          <!-- <div class="preview-label" >⬇ Download</div> -->
+          <div class="options-row-main">
+            <div>
+            
+              <div class="opt-label">Media type</div>
+              <div class="toggle-group">
+                <button class="toggle-btn active" data-type="video" id="type-video">Video</button>
+                <button class="toggle-btn" data-type="audio" id="type-audio">Audio</button>
+              </div>
+            </div>
+            <div>
+              <div class="opt-label">Format</div>
+              <select class="format-select" id="format-select">
+                <option value="mp4">MP4 — H.264 (universal)</option>
+                <!-- <option value="webm">WebM — VP9</option>
+                <option value="mov">MOV — QuickTime</option> -->
+              </select>
             </div>
           </div>
-          <div>
-            <div class="opt-label">Format</div>
-            <select class="format-select" id="format-select">
-              <option value="mp4">MP4 — H.264 (universal)</option>
-              <!-- <option value="webm">WebM — VP9</option>
-              <option value="mov">MOV — QuickTime</option> -->
-            </select>
-          </div>
+
         </div>
           
         <div class="bottom-row">
 
           <div class="row action-row disabled-dim">
-            <button class="btn btn-blue" id="process-btn">⬇ Process URL</button>
+            <button class="btn btn-sage" id="process-btn">⬇ Process URL</button>
 
             <!-- <button class="btn btn-blue" id="process-btn">⬇ Process &amp; Get File</button> -->
-            <span id="format-badge" style="font-family:var(--mono);font-size:0.72rem;color:var(--sage-dim)">video / mp4</span>
+            <span id="format-badge" style="">video / mp4</span>
           </div>
           <!-- <div id="status-bar">
             <div class="status-inner" id="status-inner">
@@ -131,7 +141,7 @@
               <div class="result-filename" id="result-filename">output.mp4</div>
               <div class="result-size" id="result-size">Ready for download</div>
             </div>
-            <button class="btn btn-outline" id="download-btn">⬇ Download</button>
+            <button class="btn btn-sage" id="download-btn">⬇ Download</button>
           </div>
         </div>
       </div>
@@ -161,25 +171,25 @@
 
   <section id="about" class="section">
     <div class="section-tag">// About</div>
-    <h2 class="section-title">What is <em>neotune?</em></h2>
+    <h2 class="section-title">What is <em>"neoTune"</em>&nbsp;&nbsp;?</h2>
     <div class="about-grid">
       <div class="about-cell">
-        <!-- <div class="about-cell-icon">🔗</div> -->
+        <!-- <div class="about-cell-icon"></div> -->
         <h2>Paste any link</h2>
         <p>Drop in a YouTube URL and instantly preview the video right here — no tab-switching required.</p>
       </div>
       <div class="about-cell">
-        <!-- <div class="about-cell-icon">🎛️</div> -->
+        <!-- <div class="about-cell-icon"></div> -->
         <h2>Pick your format</h2>
         <p>Choose between video (MP4, WebM, MOV) or audio-only (MP3, OGG, WAV) output to match your use case.</p>
       </div>
       <div class="about-cell">
-        <!-- <div class="about-cell-icon">⚡</div> -->
+        <!-- <div class="about-cell-icon"></div> -->
         <h2>Processed server-side</h2>
         <p>Your request is sent to a backend powered by yt-dlp + FFmpeg — fast, reliable, and format-accurate.</p>
       </div>
       <div class="about-cell">
-        <!-- <div class="about-cell-icon">🔒</div> -->
+        <!-- <div class="about-cell-icon"></div> -->
         <h2>No account needed</h2>
         <p>We don't collect your data or require sign-up. Your links and files stay yours — processed and served ephemerally.</p>
       </div>
@@ -190,51 +200,84 @@
 
   <section id="credits" class="section">
     <div class="section-tag">// Credits</div>
-    <h2 class="section-title">Built by &amp; <em>built with.</em></h2>
+    <h2 class="section-title">Built by <em></em></h2>
 
     <div class="credits-grid">
 
       <div class="owner-card">
-        <div class="owner-avatar">RN</div>
+        <!-- <div class="owner-avatar">RN</div> -->
         <div class="owner-info">
-          <h3>ROTH Noreasakpheak</h3>
-          <p>Developer &amp; Designer · AUPP, Phnom Penh</p>
+          <div class="owner-details"> 
+            <h3>ROTH Noreasakpheak</h3>
+            <p>Developer &amp; Designer · AUPP, Phnom Penh</p>
+          </div>
+          
           <div class="owner-links">
-            <a class="owner-link" href="https://github.com/" target="_blank">
+            <a class="owner-link" href="https://github.com/rnorea" target="_blank">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.2 11.38.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02 0 2.04.13 3 .4 2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.21.7.82.58C20.56 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/></svg>
               GitHub
             </a>
-            <a class="owner-link" href="https://github.com/" target="_blank">
+            <a class="owner-link" href="https://rnorea.github.io/norea-portfolio/v2/" target="_blank">
               <!-- <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.2 11.38.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02 0 2.04.13 3 .4 2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.21.7.82.58C20.56 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/></svg> -->
-              My website
+              <span>My&nbsp;Website</span>
             </a>
           </div>
         </div>
+
+        <div class="cover">
+          <span class="image-tag">This was me ↓</span>
+          <div class="cover-image">
+            <img src="https://media1.tenor.com/m/tzFw_oW3F8wAAAAC/typing-fast.gif" alt="typing-fast">
+          </div>
+        </div>
+        
       </div>
 
       <div class="credit-block">
         <div class="credit-block-label">Technologies</div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">HTML5 / CSS3 / Vanilla JS</span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">yt-dlp (media extraction)</span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">FFmpeg (format conversion)</span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Node.js / Express (API)</span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">YouTube iFrame API</span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">HTML5 & CSS3 & Vanilla JS <span>(Frontend)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">FastAPI & Uvicorn <span>(Backend)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Deno <span>(JS runtime)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">yt-dlp <span>(Download)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">FFmpeg <span>(Format)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">YouTube iFrame API<span></span></span></div>
       </div>
 
       <div class="credit-block">
         <div class="credit-block-label">Resources &amp; Fonts</div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text"><a href="https://fonts.google.com/specimen/Syne" target="_blank">Syne</a> — display font</span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text"><a href="https://fonts.google.com/specimen/DM+Mono" target="_blank">DM Mono</a> — monospace</span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text"><a href="https://fonts.google.com" target="_blank">Google Fonts</a></span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">SVG noise via inline filter</span></div>
+        <!-- DM Mono -->
+        <div class="credit-row">
+          <div class="credit-dot"></div>
+          <span class="credit-text">
+            <a href="https://fonts.google.com/specimen/DM+Mono" target="_blank" rel="noopener">DM Mono</a> — Monospace Typography
+          </span>
+        </div>
+
+        <!-- Anton -->
+        <div class="credit-row">
+          <div class="credit-dot"></div>
+          <span class="credit-text">
+            <a href="https://fonts.google.com/specimen/Anton" target="_blank" rel="noopener">Anton</a> — Display Typography
+          </span>
+        </div>
+
+        <!-- Pixelify Sans -->
+        <div class="credit-row">
+          <div class="credit-dot"></div>
+          <span class="credit-text">
+            <a href="https://fonts.google.com/specimen/Pixelify+Sans" target="_blank" rel="noopener">Pixelify Sans</a> — Accent Typography
+          </span>
+        </div>
+        <!-- <div class="credit-row"><div class="credit-dot"></div><dspan class="credit-text">SVG noise via inline filter</span></div> -->
       </div>
 
       <div class="credit-block">
         <div class="credit-block-label">Infrastructure</div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Server — Render / Railway</span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">CDN — Cloudflare</span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Domain — Namecheap</span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Repo — GitHub</span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Render <span>(Front & Backend)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Telegram API <span>(Telegram Bot)</span></span></div>
+        <!-- <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">CDN — Cloudflare</span></div> -->
+        <!-- <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Domain — Namecheap</span></div> -->
+        <!-- <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Repo — GitHub</span></div> -->
       </div>
 
 
@@ -242,8 +285,8 @@
         <div class="credit-block-label">Legal &amp; Usage</div>
         <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">For personal use only</span></div>
         <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Respect content licenses</span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">No DRM bypass</span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">MIT License (codebase)</span></div>
+        <!-- <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">No DRM bypass</span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">MIT License (codebase)</span></div> -->
       </div>
 
     </div>
@@ -251,7 +294,7 @@
 
 
   <footer>
-    <div class="footer-logo">neotune</div>
+    <div class="footer-logo">neo<span>Tune</span></div>
     <div class="footer-copy">© 2026 ROTH Noreasakpheak · Built in Phnom Penh 🇰🇭</div>
   </footer>
 

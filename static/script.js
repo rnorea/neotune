@@ -16,11 +16,28 @@ function formatFilename(videoId, type, format) {
 //   const sizes = ['12.4 MB', '34.7 MB', '8.1 MB', '58.2 MB', '21.9 MB'];
 //   return sizes[Math.floor(Math.random() * sizes.length)];
 // }
+function disableElement(element, dis=true){
+  if(dis) element.classList.add('disabled-dim')
+  else element.classList.remove('disabled-dim')
+}
 function disableControllers(dis=true){
   const controllers = document.querySelectorAll('.row')
-  if(dis) controllers.forEach(c=>c.classList.add('disabled-dim'))
-  else controllers.forEach(c=>c.classList.remove('disabled-dim'))
+  if(dis) controllers.forEach(e=>e.classList.add('disabled-dim'))
+  else controllers.forEach(e=>e.classList.remove('disabled-dim'))
 
+
+}
+function disabledDownloader(dis=true){
+  const downloader = document.getElementById('download-btn')
+
+  if(dis){
+    downloader.classList.add('disabled-dim')
+    downloader.innerText = 'Unable to download'
+  }else {
+    downloader.classList.remove('disabled-dim')
+    downloader.innerText = 'Download'
+    console.log('here')
+  }
 }
 
 function parseYouTubeUrl(rawUrl) {
@@ -121,6 +138,20 @@ function get_embeded_url(mediaInfo){
     return {'embedUrl': embedUrl, 'targetVideoId': targetVideoId}
 }
 
+function removeClass(container, className){
+  if(container.classList.contains(className)){
+
+    container.classList.remove(className)
+
+    const tempClass = `temp-${className}`
+    container.classList.add(tempClass)
+
+    setTimeout(()=>{
+      container.classList.remove(tempClass)
+      
+    }, 600)
+  }
+}
 function loading({status=null, show=null}){
 
   const container = document.getElementById('loader-container');
@@ -131,17 +162,10 @@ function loading({status=null, show=null}){
   //   statusText.textContent = 'Complete!';
   // }
   if(show !== null){
-
     if(show) {
-      if(container.classList.contains('fail')){
-        console.log('fail here')
-        container.classList.remove('fail')
-        container.classList.add('temp')
-        setTimeout(()=>{
-          container.classList.remove('temp')
-        }, 400)
-      }
-      container.classList.remove('success')
+      removeClass(container, 'fail')
+      removeClass(container, 'success')
+
       container.classList.add('show')
     }
     else container.classList.remove('show')
@@ -149,16 +173,15 @@ function loading({status=null, show=null}){
 
   if(status !== null){
     if (status){
-      container.classList.remove('fail')
-      container.classList.add('temp')
-      setTimeout(()=>{
-        container.classList.remove('temp')
-      }, 600)
+      removeClass(container, 'fail')
       container.classList.add('success');
-      statusText.textContent = 'Complete!';
+
+      statusText.textContent = 'Complete!'; 
+      
     }else{
-      // container.classList.remove('success');
+      removeClass(container, 'success')
       container.classList.add('fail');
+
       statusText.textContent = 'Process Fail!';
     }
   }
@@ -176,27 +199,38 @@ function loading({status=null, show=null}){
 //   }, 500)
 // })
 
+function handleUrlInput(element){
+
+  const url = element.value.trim();
+  if (!url) return
+
+  const mediaInfo = parseYouTubeUrl(url);
+  const t = document.getElementById('iframe-placeholder-text')  
+
+  if (!mediaInfo) {
+    t.innerText = 'Invalid URL'
+    t.style.backgroundColor = 'rgba(255, 255, 255, 0.7)'
+    t.style.color = 'var(--sage-dark)'
+    setTimeout(() => {
+      if(currentVideoId){
+        t.innerText = ''
+        t.style.backgroundColor = 'transparent'
+      }else{
+        t.innerText = 'No Video'
+        t.style.backgroundColor = 'var(--bg-blue-dim)'
+      }
+    }, 3000);
+    return;
+  }
+  
+  const {embedUrl, targetVideoId} = get_embeded_url(mediaInfo)
+  updateIframe(embedUrl)
+  t.style.backgroundColor = 'rgba(51, 51, 51, 0)'
+  currentVideoId = targetVideoId; 
+}
 
 document.getElementById('url-input').addEventListener('change', (e) => {
-    const inputElement = e.target;
-    const url = inputElement.value.trim();
-    if (!url) return
-
-    const mediaInfo = parseYouTubeUrl(url);
-    
-    if (!mediaInfo) {
-      const t = document.getElementById('iframe-placeholder-text')
-      t.innerText = 'Invalid URL'
-      setTimeout(() => {
-        t.innerText = currentVideoId ? '' : 'No Video'
-      }, 5000);
-      return;
-    }
-    
-    const {embedUrl, targetVideoId} = get_embeded_url(mediaInfo)
-    updateIframe(embedUrl)
-    currentVideoId = targetVideoId; 
-
+  handleUrlInput(e.target)
 });
 // document.getElementById('url-input').addEventListener('change', (e) => {
 //     
@@ -250,22 +284,8 @@ document.getElementById('url-input').addEventListener('change', (e) => {
 // });
 
 document.getElementById('preview-btn').addEventListener('click', () => {
-    const urlInput = document.getElementById('url-input');
-    if (!urlInput) return;
-
-    const url = urlInput.value.trim();
-    if (!url) return;
-
-    const mediaInfo = parseYouTubeUrl(url);
-    
-    if (!mediaInfo) {
-      document.getElementById('iframe-placeholder-text').innerText = 'Invalid URL'
-      return;
-    }
-    
-    const {embedUrl, targetVideoId} = get_embeded_url(mediaInfo)
-    updateIframe(embedUrl)
-    currentVideoId = targetVideoId; 
+    // const urlInput = document.getElementById('url-input');
+    handleUrlInput(document.getElementById('url-input'))
   }
 );
 
@@ -314,27 +334,93 @@ document.getElementById('process-btn').addEventListener('click', async () => {
 
 
   try{
-    const res = await fetch('/api/process', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        'url': url, 
-        'format_type': format,
-        'media_type': selectedType
-      })
-    });
-    
-    const data = await res.json();
-    const user_id = data['user_id']
-    const filename = data['title']
-    const size = data['size']
+    // const res = await fetch('/api/process', {
+    //   method: 'POST',
+    //   headers: { 'Content-Type': 'application/json' },
+    //   body: JSON.stringify({ 
+    //     'url': url, 
+    //     'format_type': format,
+    //     'media_type': selectedType
+    //   })
+    // });
+    // 
+    // const data = await res.json();
+    // const user_id = data['user_id']
+    // const filename = data['title']
+    // const size = data['size']
+
+
+    // remove settimeout
+    setTimeout(() => {
+      loading({status:true})
+    }, 50);
+
+
+    // set time out to this block to keep them align with the loader ~500ms?
+    setTimeout(()=>{
+      console.log('Proccess succeed')
+      
+      disableControllers(false)
+      disabledDownloader(false)
+
+      document.getElementById('result-box').style.display = 'flex'
+      document.getElementById('result-filename').innerText = `output.${format}`
+      document.getElementById('result-size').innerText = `0 MB`
+    }, 500)
+
+    //console.log('Proccess succeed')
+    //disableControllers(false)
+    //disableElement(false)
+    //document.getElementById('result-box').style.display = 'flex'
+          // disabledDownloader(false)
     // setTimeout(()=>{
-    //   loading({status:false})
-    // }, 200)
-    
-  }catch(e){
-    // console.log('error')
-    console.error("Server is not responding")
+    //       loading({status:true})
+    //}, 200)
+
+    // download
+    const downloadBtn = document.getElementById('download-btn')
+    // use .onclick cuz it overwrite the previous click callback 
+    // addEventListener('click') stacks the callbacks, not a good practice
+    downloadBtn.onclick = async () => {
+
+      try{
+        const fileres = await fetch('/api/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            'user_id': user_id, 
+            'format_type': format,
+            'media_type': selectedType })
+        });
+        
+        if (!fileres.ok){
+          throw new Error('Failed to fetch the file from server.');
+          // remove the disable class from downlaod btn
+          disabledDownloader()
+        }
+        
+        // recieve file from backend
+        const blob = await fileres.blob();
+        const downloadUrl = window.URL.createObjectURL(blob);
+
+        // downloder
+        const download_element = document.createElement('a');
+        download_element.href = downloadUrl;
+        download_element.download = filename;
+        document.body.appendChild(download_element);
+        download_element.click();
+
+        document.body.removeChild(download_element);
+        window.URL.revokeObjectURL(downloadUrl);
+
+
+      }catch(e){
+        disabledDownloader()
+        console.error('Not responding. Error: ', e)
+      }
+    }   
+
+  }catch(e){    
 
     setTimeout(()=>{
       console.log('timeout')
@@ -342,35 +428,14 @@ document.getElementById('process-btn').addEventListener('click', async () => {
       disableControllers(false)
     }, 2000)
 
+    loading({status:false})
+    disableControllers(false)
+    console.error("Server is not responding")
+    return
   }
   
 
-  document.getElementById('download-btn').onclick = async () => {
-
-    const fileres = await fetch('/api/download', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        'user_id': user_id, 
-        'format_type': format,
-        'media_type': selectedType })
-    });
-    
-    if (!fileres.ok) throw new Error('Failed to fetch the file from server.');
-
-
-    const blob = await fileres.blob();
-    const downloadUrl = window.URL.createObjectURL(blob);
-
-    const download_element = document.createElement('a');
-    download_element.href = downloadUrl;
-    download_element.download = filename;
-    document.body.appendChild(download_element);
-    download_element.click();
-
-    document.body.removeChild(download_element);
-    window.URL.revokeObjectURL(downloadUrl);
-  };
+  
 });
 
 // init badge
