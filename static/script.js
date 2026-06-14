@@ -1,12 +1,15 @@
 
-let selectedType = 'video';
+let selectedType = 'audio';
 let currentVideoId = null;
 
 
 function updateBadge() {
   const fmt = document.getElementById('format-select').value;
-  document.getElementById('format-badge').textContent = `${selectedType} / ${fmt}`;
+  document.getElementById('format-badge').textContent = `${selectedType}/${fmt}`;
 }
+updateBadge()
+// init badge
+
 
 function formatFilename(videoId, type, format) {
   return `${videoId}_${type}.${format}`;
@@ -16,6 +19,8 @@ function formatFilename(videoId, type, format) {
 //   const sizes = ['12.4 MB', '34.7 MB', '8.1 MB', '58.2 MB', '21.9 MB'];
 //   return sizes[Math.floor(Math.random() * sizes.length)];
 // }
+
+// disable and remove class functions
 function disableElement(element, dis=true){
   if(dis) element.classList.add('disabled-dim')
   else element.classList.remove('disabled-dim')
@@ -36,10 +41,61 @@ function disabledDownloader(dis=true){
   }else {
     downloader.classList.remove('disabled-dim')
     downloader.innerText = 'Download'
-    console.log('here')
+  }
+}
+function removeClass(container, className){
+  if(container.classList.contains(className)){
+
+    container.classList.remove(className)
+
+    const tempClass = `temp-${className}`
+    container.classList.add(tempClass)
+
+    setTimeout(()=>{
+      container.classList.remove(tempClass)
+      
+    }, 600)
   }
 }
 
+
+// loader loading
+function loading({status=null, show=null}){
+
+  const container = document.getElementById('loader-container');
+  const statusText = document.getElementById('status-text');
+  
+  // if (container && statusText) {
+  //   container.classList.add('finished');
+  //   statusText.textContent = 'Complete!';
+  // }
+  if(show !== null){
+    if(show) {
+      removeClass(container, 'fail')
+      removeClass(container, 'success')
+
+      container.classList.add('show')
+    }
+    else container.classList.remove('show')
+  }
+
+  if(status !== null){
+    if (status){
+      removeClass(container, 'fail')
+      container.classList.add('success');
+
+      statusText.textContent = 'Complete!'; 
+      
+    }else{
+      removeClass(container, 'success')
+      container.classList.add('fail');
+
+      statusText.textContent = 'Process Fail!';
+    }
+  }
+}
+
+// url related functions
 function parseYouTubeUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
 
@@ -97,28 +153,6 @@ function parseYouTubeUrl(rawUrl) {
 
   return null;
 }
-
-function updateIframe(embedUrl){
-  try {
-      const iframe = document.getElementById('yt-iframe');
-      const iframe_text = document.getElementById('iframe-placeholder-text')
-
-      if (iframe) {
-        iframe.src = 'about:blank';
-
-        iframe.src = embedUrl;
-        iframe_text.innerText = '';
-        disableControllers(false)
-        
-      }
-    } catch(err) {
-      iframe_text.innerText = 'YouTube preview failed';
-      disableControllers()
-
-      console.warn('YouTube load failed:', err);
-    }
-}
-
 function get_embeded_url(mediaInfo){
 
     let targetVideoId = '';
@@ -137,68 +171,25 @@ function get_embeded_url(mediaInfo){
 
     return {'embedUrl': embedUrl, 'targetVideoId': targetVideoId}
 }
+function updateIframe(embedUrl){
+  try {
+    const iframe = document.getElementById('yt-iframe');
+    const iframe_text = document.getElementById('iframe-placeholder-text')
 
-function removeClass(container, className){
-  if(container.classList.contains(className)){
+    iframe.src = 'about:blank';
 
-    container.classList.remove(className)
+    iframe.src = embedUrl;
+    iframe_text.innerText = '';
+    disableControllers(false)
+    
 
-    const tempClass = `temp-${className}`
-    container.classList.add(tempClass)
+  } catch(err) {
+    iframe_text.innerText = 'YouTube preview failed';
+    disableControllers()
 
-    setTimeout(()=>{
-      container.classList.remove(tempClass)
-      
-    }, 600)
+    console.warn('YouTube load failed:', err);
   }
 }
-function loading({status=null, show=null}){
-
-  const container = document.getElementById('loader-container');
-  const statusText = document.getElementById('status-text');
-  
-  // if (container && statusText) {
-  //   container.classList.add('finished');
-  //   statusText.textContent = 'Complete!';
-  // }
-  if(show !== null){
-    if(show) {
-      removeClass(container, 'fail')
-      removeClass(container, 'success')
-
-      container.classList.add('show')
-    }
-    else container.classList.remove('show')
-  }
-
-  if(status !== null){
-    if (status){
-      removeClass(container, 'fail')
-      container.classList.add('success');
-
-      statusText.textContent = 'Complete!'; 
-      
-    }else{
-      removeClass(container, 'success')
-      container.classList.add('fail');
-
-      statusText.textContent = 'Process Fail!';
-    }
-  }
-}
-
-// const aaa= document.getElementById('loader-container')
-// aaa.addEventListener('mouseenter', ()=>{
-//   aaa.classList.add('fail')
-// })
-// aaa.addEventListener('mouseleave', ()=>{
-//   aaa.classList.remove('fail')
-//   aaa.classList.add('temp')
-//   setTimeout(()=>{
-//     aaa.classList.remove('temp')
-//   }, 500)
-// })
-
 function handleUrlInput(element){
 
   const url = element.value.trim();
@@ -224,71 +215,25 @@ function handleUrlInput(element){
   }
   
   const {embedUrl, targetVideoId} = get_embeded_url(mediaInfo)
-  updateIframe(embedUrl)
+  setTimeout(()=>{
+    updateIframe(embedUrl)
+  }, 500)
+  
   t.style.backgroundColor = 'rgba(51, 51, 51, 0)'
   currentVideoId = targetVideoId; 
 }
 
+// user input
 document.getElementById('url-input').addEventListener('change', (e) => {
   handleUrlInput(e.target)
 });
-// document.getElementById('url-input').addEventListener('change', (e) => {
-//     
-//     // 2. Use e.target to grab the input element safely
-//     const inputElement = e.target;
-//     const url = inputElement.value.trim();
-//     if (!url) return;
-// 
-//     const mediaInfo = parseYouTubeUrl(url);
-//     const statusBar = document.getElementById('status-bar');
-//     const previewBox = document.getElementById('preview-box');
-// 
-//     // CRITICAL FIX: Check if mediaInfo exists BEFORE reading .id
-//     // Otherwise, mediaInfo.id will crash if parseYouTubeUrl returns null
-//     if (!mediaInfo) {
-//       if (statusBar) {
-//         statusBar.textContent = 'Invalid YouTube or Playlist URL';
-//       }
-//       return;
-//     }
-// 
-//     currentVideoId = mediaInfo.id; 
-// 
-//     let embedUrl = '';
-//     if (mediaInfo.type === 'playlist') {
-//       embedUrl = `https://www.youtube.com/embed/videoseries?list=${mediaInfo.id}&modestbranding=1`;
-//     } else {
-//       embedUrl = `https://www.youtube.com/embed/${mediaInfo.id}?rel=0&modestbranding=1`;
-//     }
-// 
-//     try {
-//       const iframe = document.getElementById('yt-iframe');
-//       const iframe_text = document.getElementById('iframe-placeholder-text')
-//       console.log('')
-//       if (iframe) {
-//         iframe.src = 'about:blank';
-//         setTimeout(() => {
-//           iframe.src = embedUrl;
-//           
-//           // if (previewBox) previewBox.classList.add('show');
-//           // previewBox.classList.add('show')
-//           iframe_text.innerText = ''
-//         }, 50);
-//       }
-//     } catch(e) {
-//       iframe_text.innerText = 'YouTube preview failed'
-//       console.warn('YouTube load failed:', e);
-//       
-// 
-//     }
-// });
-
 document.getElementById('preview-btn').addEventListener('click', () => {
     // const urlInput = document.getElementById('url-input');
     handleUrlInput(document.getElementById('url-input'))
   }
 );
 
+// options related functions
 document.querySelectorAll('.toggle-btn[data-type]').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.toggle-btn[data-type]').forEach(b => b.classList.remove('active'));
@@ -298,17 +243,17 @@ document.querySelectorAll('.toggle-btn[data-type]').forEach(btn => {
     const sel = document.getElementById('format-select');
     sel.innerHTML = '';
 
-    const formats = selectedType === 'video'
+    const formats = selectedType === 'audio'
       ? [
-          ['mp4',  'MP4 — H.264 (universal)'],
+          ['mp3',  'MP3'],
+          // ['ogg',  'OGG — Vorbis'],
+          // ['wav',  'WAV — Lossless']
+        ]
+      : [
+          ['mp4',  'MP4'],
           // ['webm', 'WebM — VP9'],
           // ['mov',  'MOV — QuickTime']
         ]
-      : [
-          ['mp3',  'MP3 — 320kbps'],
-          // ['ogg',  'OGG — Vorbis'],
-          // ['wav',  'WAV — Lossless']
-        ];
 
     formats.forEach(([val, label]) => {
       const opt = document.createElement('option');
@@ -321,6 +266,119 @@ document.querySelectorAll('.toggle-btn[data-type]').forEach(btn => {
 });
 document.getElementById('format-select').addEventListener('change', updateBadge);
 
+
+// downloader temp link
+function downloadLink(blob, filename){
+  const downloadUrl = window.URL.createObjectURL(blob);
+
+  // downloder
+  const download_element = document.createElement('a');
+  download_element.href = downloadUrl;
+  download_element.download = filename;
+  document.body.appendChild(download_element);
+  download_element.click();
+
+  document.body.removeChild(download_element);
+  window.URL.revokeObjectURL(downloadUrl);
+}
+// download req
+function downloadRequest({user_id, format, selectedType, filename, size}){
+  document.getElementById('result-box').style.display = 'flex'
+  document.getElementById('result-filename').innerText = filename
+  document.getElementById('result-filename-format').innerText = `.${format}`
+  document.getElementById('result-size').innerText = size
+
+  const downloadBtn = document.getElementById('download-btn')
+  // use .onclick cuz it overwrite the previous click callback 
+  // addEventListener('click') stacks the callbacks, not a good practice
+  downloadBtn.onclick = async () => {
+    try{
+      const fileres = await fetch('/api/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          'user_id': user_id, 
+          'format_type': format,
+          'media_type': selectedType })
+      });
+      
+      if (!fileres.ok){
+        throw new Error('Failed to fetch the file from server.');
+        // remove the disable class from downlaod btn
+        disabledDownloader()
+      }
+      
+      // recieve file from backend
+      const blob = await fileres.blob();
+      downloadLink(blob, filename)
+
+      return true
+
+    }catch(e){
+      disabledDownloader()
+      console.error('Not found. Error: ', e)
+      return false
+    }
+  }   
+}
+// error feedback
+function errorFeedback(){
+
+  loading({status:false})
+  disableControllers(false)
+
+  console.error("Server is not responding")
+}
+// send fetch
+async function processRequest({format, url}){
+
+  try{
+    const res = await fetch('/api/process', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        'url': url, 
+        'format_type': format,
+        'media_type': selectedType
+      })
+    });
+
+    if(!res.ok){
+      errorFeedback()
+    }else{
+
+
+
+      const data = await res.json();
+
+      const user_id = data['user_id']
+      const filename = data['title']
+      const size = data['size']
+
+      const result = {
+        user_id, 
+        format,
+        selectedType, 
+        filename, 
+        size
+      }
+
+      downloadRequest(result)
+
+      // 
+      loading({status:true})
+      // set time out to this block to keep them align with the loader ~500ms?
+      setTimeout(()=>{
+        console.log('Proccess succeed')
+        disableControllers(false)
+        disabledDownloader(false)
+      }, 500)
+    }
+
+  }catch(e){    
+    errorFeedback()
+  }
+}
 document.getElementById('process-btn').addEventListener('click', async () => {
   if (!currentVideoId) return;
 
@@ -332,139 +390,76 @@ document.getElementById('process-btn').addEventListener('click', async () => {
 
   loading({show:true})
 
-
-  try{
-    // const res = await fetch('/api/process', {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify({ 
-    //     'url': url, 
-    //     'format_type': format,
-    //     'media_type': selectedType
-    //   })
-    // });
-    // 
-    // const data = await res.json();
-    // const user_id = data['user_id']
-    // const filename = data['title']
-    // const size = data['size']
+  processRequest({format, url})
 
 
-    // remove settimeout
-    setTimeout(() => {
-      loading({status:true})
-    }, 50);
 
-
-    // set time out to this block to keep them align with the loader ~500ms?
-    setTimeout(()=>{
-      console.log('Proccess succeed')
-      
-      disableControllers(false)
-      disabledDownloader(false)
-
-      document.getElementById('result-box').style.display = 'flex'
-      document.getElementById('result-filename').innerText = `output.${format}`
-      document.getElementById('result-size').innerText = `0 MB`
-    }, 500)
-
-    //console.log('Proccess succeed')
-    //disableControllers(false)
-    //disableElement(false)
-    //document.getElementById('result-box').style.display = 'flex'
-          // disabledDownloader(false)
-    // setTimeout(()=>{
-    //       loading({status:true})
-    //}, 200)
-
-    // download
-    const downloadBtn = document.getElementById('download-btn')
-    // use .onclick cuz it overwrite the previous click callback 
-    // addEventListener('click') stacks the callbacks, not a good practice
-    downloadBtn.onclick = async () => {
-
-      try{
-        const fileres = await fetch('/api/download', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            'user_id': user_id, 
-            'format_type': format,
-            'media_type': selectedType })
-        });
-        
-        if (!fileres.ok){
-          throw new Error('Failed to fetch the file from server.');
-          // remove the disable class from downlaod btn
-          disabledDownloader()
-        }
-        
-        // recieve file from backend
-        const blob = await fileres.blob();
-        const downloadUrl = window.URL.createObjectURL(blob);
-
-        // downloder
-        const download_element = document.createElement('a');
-        download_element.href = downloadUrl;
-        download_element.download = filename;
-        document.body.appendChild(download_element);
-        download_element.click();
-
-        document.body.removeChild(download_element);
-        window.URL.revokeObjectURL(downloadUrl);
-
-
-      }catch(e){
-        disabledDownloader()
-        console.error('Not responding. Error: ', e)
-      }
-    }   
-
-  }catch(e){    
-
-    setTimeout(()=>{
-      console.log('timeout')
-      loading({status:false})
-      disableControllers(false)
-    }, 2000)
-
-    loading({status:false})
-    disableControllers(false)
-    console.error("Server is not responding")
-    return
-  }
-  
-
-  
 });
 
-// init badge
-updateBadge();
 
-// const mq = window.matchMedia('(max-width: 800px)')
+// scroll hide on mobile
+function onScrollHide(ele, hide=true){
+  if(!ele.match) return
+
+  let lastScroll=0
+  window.addEventListener('scroll', ()=>{
+    const e = document.getElementById('navbar')
+    const c = 'hidden'
+    const l=200
+
+    const currentScroll = window.scrollY;
+    if (currentScroll > lastScroll && currentScroll > l) {
+      e.classList.add(c); 
+    } else {
+      e.classList.remove(c);
+    } 
+    lastScroll = currentScroll;
+  });
+
+//   function compareY(s){
+//     const currentScroll = window.scrollY;
 // 
-// function moveEl(e) {
-//   const el = document.querySelector('#preview-box')
-//   console.log(' mq', mq)
-//   if (e.matches) {
-//     document.querySelector('.card-1').append(el)
+//     if (currentScroll > s.lastScroll && currentScroll > l) {
+//       e.classList.add(c); 
+//     } else {
+//       e.classList.remove(c);
+//     }
 //     
-//   } else {
-//     document.querySelector('.card-2').append(el)
+//     s.lastScroll = currentScroll;
 //   }
-// }
 // 
-// mq.addEventListener('change', moveEl)
-// moveEl(mq) // run once on load
+//   let scroll = {lastScroll: 0}
+//   window.addEventListener('scroll', ()=>compareY(scroll))
+//   if(hide)
+//     window.addEventListener('scroll', ()=>compareY(scroll));
+//   else
+//     window.removeEventListener('scroll', ()=>compareY(scroll));
+}
+const mobile = window.matchMedia('max-width: 580px')
+mobile.addEventListener('change', onScrollHide)
+onScrollHide(mobile)
+
+// medium size layout change
+const mq = window.matchMedia('(max-width: 750px)')
+function moveEl(e) {
+  const cardControl = document.getElementById('card-control')
+  const resultBox = document.getElementById('result-box')
+
+  const resultBoxContainer = document.getElementById('result-box-container')
+  const cardControlContainer = document.getElementById('card-control-container')
+
+  const controlContainer = document.getElementById('control-container')
+  const resultBoxControlContainer = document.getElementById('result-box-control-container')
+
+  if (e.matches) {
+    cardControlContainer.append(cardControl)
+    resultBoxContainer.append(resultBox)
+  } else {
+    controlContainer.append(cardControl)
+    resultBoxControlContainer.append(resultBox)
+  }
+}
+mq.addEventListener('change', moveEl)
+moveEl(mq)
 
 
-// Example: Triggering the finish state after 3 seconds
-// setTimeout(() => {
-//   const container = document.getElementById('loader-container');
-//   const statusText = document.getElementById('status-text');
-//   
-//   if (container && statusText) {
-//     container.classList.add('finished');
-//     statusText.textContent = 'Complete!';
-//   }
-// }, 3000);

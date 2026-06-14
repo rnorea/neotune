@@ -12,7 +12,7 @@
 </head>
 <body>
 
-  <nav>
+  <nav id="navbar">
     <a href="#hero" class="nav-logo">neo<em>Tune</em></a>
     <div class="nav-links">
       <a href="#download-section">Download</a>
@@ -22,154 +22,184 @@
   </nav>
 
 
-  <section id="hero" class="section top-section">
+  <section id="hero" class="section top-section hero-section">
     <div class="hero-top">
-      <a href="#download-section" class="hero-tag ">⬇ Open Media Downloader</a>
-      <h1 class="hero-title doto-text">Download any <br><em>video or audio</em></h1>
+      <a href="#download-section" class="hero-tag ">
+        <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M17 16L12 21M12 21L7 16M12 21V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg>
+        Open Media Downloader
+      </a>
+      <h1 class="hero-title">Download any <br><em>video or audio</em></h1>
       <!-- <p class="hero-sub">Paste a link, pick your format, and grab the file — no accounts, no bloat.</p> -->
       <p class="hero-sub">Support platform: YouTube, TikTok, Instagram, and hundreds other</p>
     </div>
     <!-- <div id="gap"></div> -->
   </section>
 
-  <!-- <hr class="section-divider"></hr> -->
+  <hr class="section-divider"></hr>
 
-  <section id="download-section" class="section top-section">
+  <section id="download-section" class="section top-section download-section">
     <!-- <div class="section-tag">// Download</div>
     <h2 class="section-title">Process &amp; <em>Download</em></h2> -->
 
     <div class="section-tag">// Download</div>
 
-    <div id='card' class="card">    
-      <div class="card-1">
+    <main class="card-grid">
+      <div id='card' class="card">    
+        <!-- <div class="card-1"> -->
 
-        
-        <div class="preview-label" >URL here</div>
-        <div class="input-row">
-          <input
-            class="url-input"
-            id="url-input"
-            type="url"
-            placeholder="https://youtube.com/watch?v=..."
-            autocomplete="off"
-            spellcheck="false"
-            onfocus="this.select()"
-            value="https://www.youtube.com/watch?v=i_ZVW2aGpXg&list=RDi_ZVW2aGpXg&start_radio=1"
-          />
-          <button class="btn btn-sage" id="preview-btn">Preview</button>
           
-        </div>
-        <!-- <div>hi</div> -->
-        <span class="download-note">
-          Note: The preview feature only support YouTube link.
-        </span>
-        
-        <div id="preview-box">
-          <div class="preview-label">▶ Preview</div>
-          <div id="box" class="iframe-container">
-            <div class="iframe-placeholder-text" id="iframe-placeholder-text">No video</div>
-            <iframe 
-              class="yt-embed" 
-              id="yt-iframe" 
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-              allowfullscreen>
-            </iframe>
-          </div>
-        </div> 
-        
-        <!-- <div class="empty-placeholder">No Video</div> -->
-        <!-- <div class="video-meta" id="video-meta">
-          <div class="meta-icon">▶</div>
-          <div class="meta-info">
-            <div class="meta-title" id="meta-title">—</div>
-            <div class="meta-source" id="meta-source">youtube.com</div>
-          </div>
-        </div> -->
-        
-        <div class="row options-row disabled-dim">
-          <!-- <div class="preview-label" >⬇ Download</div> -->
-          <div class="options-row-main">
-            <div>
+          <div class="preview-label" >URL here</div>
+          <div class="input-row">
+            <input
+              class="url-input"
+              id="url-input"
+              type="url"
+              placeholder="https://youtube.com/watch?v=..."
+              autocomplete="off"
+              spellcheck="false"
+              onfocus="this.select()"
+              value="https://youtu.be/82-jTNka3uc?si=Ghh4LqYqfI0fFrvD"
+            />
+            <button class="btn btn-sage" id="preview-btn">Preview</button>
             
-              <div class="opt-label">Media type</div>
-              <div class="toggle-group">
-                <button class="toggle-btn active" data-type="video" id="type-video">Video</button>
-                <button class="toggle-btn" data-type="audio" id="type-audio">Audio</button>
-              </div>
-            </div>
-            <div>
-              <div class="opt-label">Format</div>
-              <select class="format-select" id="format-select">
-                <option value="mp4">MP4 — H.264 (universal)</option>
-                <!-- <option value="webm">WebM — VP9</option>
-                <option value="mov">MOV — QuickTime</option> -->
-              </select>
-            </div>
           </div>
+          <!-- <div>hi</div> -->
 
-        </div>
           
-        <div class="bottom-row">
-
-          <div class="row action-row disabled-dim">
-            <button class="btn btn-sage" id="process-btn">⬇ Process URL</button>
-
-            <!-- <button class="btn btn-blue" id="process-btn">⬇ Process &amp; Get File</button> -->
-            <span id="format-badge" style="">video / mp4</span>
-          </div>
-          <!-- <div id="status-bar">
-            <div class="status-inner" id="status-inner">
-              <div class="spinner" id="status-spinner"></div>
-              <div class="progress-bar-wrap">
-                <div class="progress-bar-fill" id="progress-fill"></div>
+          <div id="preview-box">
+            <div class="preview-label">▶ Preview</div>
+            <div id="box" class="iframe-container">
+              <div class="iframe-placeholder-text">
+                <span id="iframe-placeholder-text">No Video</span>
               </div>
+              <iframe 
+                class="yt-embed" 
+                id="yt-iframe" 
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                allowfullscreen>
+              </iframe>
+            </div>
+            <span class="download-note">
+              Supports only YouTube links
+            </span>
+          </div> 
+          
+          <!-- <div class="empty-placeholder">No Video</div> -->
+          <!-- <div class="video-meta" id="video-meta">
+            <div class="meta-icon">▶</div>
+            <div class="meta-info">
+              <div class="meta-title" id="meta-title">—</div>
+              <div class="meta-source" id="meta-source">youtube.com</div>
             </div>
           </div> -->
-          <div class="loader-container" id="loader-container">
-            <div class="loader">
-              <span class="bar"></span>
-              <span class="bar"></span>
-              <span class="bar"></span>
+          
+         
+        <!-- </div> -->
+
+
+        <!-- <div class="card-2">
+          <div id="preview-box">
+            <div class="preview-label" style="margin-top:1.2rem">▶ Preview</div>
+            <div id="box" class="iframe-container">
+              <div class="iframe-placeholder-text" id="iframe-placeholder-text">No video</div>
+              <iframe 
+                class="yt-embed" 
+                id="yt-iframe" 
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                allowfullscreen>
+              </iframe>
             </div>
-            <span id="status-text">Processing…</span>
           </div>
-        </div>
-        
-        <div id="result-box">
-          <div class="result-card">
-            <div class="result-info">
-              <div class="result-filename" id="result-filename">output.mp4</div>
-              <div class="result-size" id="result-size">Ready for download</div>
+
+          
+        </div> -->
+        <div id="card-control-container"></div>
+        <div id="result-box-container"></div>
+      </div>
+
+      <div class="control-container" id="control-container">
+        <div id="card-control" class="card-control">
+          <div class="row options-row disabled-dim">
+            <!-- <div class="preview-label" >⬇ Download</div> -->
+            <div class="options-row-main">
+              <div>
+              
+                <div class="opt-label">Media type</div>
+                <div class="toggle-group">
+                 
+                  <button class="toggle-btn active" data-type="audio" id="type-audio">Audio</button>
+                  <button class="toggle-btn" data-type="video" id="type-video">Video</button>
+                </div>
+              </div>
+              <div>
+                <div class="opt-label">Format</div>
+                <select class="format-select" id="format-select">
+                  <option value="mp3">MP3</option>
+                  <!-- <option value="webm">WebM — VP9</option>
+                  <option value="mov">MOV — QuickTime</option> -->
+                </select>
+              </div>
             </div>
-            <button class="btn btn-sage" id="download-btn">⬇ Download</button>
+            <!-- <hr/> -->
+          </div>
+          
+          <div class="bottom-row">
+            
+            <div class="row action-row disabled-dim">
+              <button class="btn btn-sage process-btn" id="process-btn">
+                <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M17 16L12 21M12 21L7 16M12 21V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg>
+                 Process URL
+              </button>
+
+              <!-- <button class="btn btn-blue" id="process-btn">⬇ Process &amp; Get File</button> -->
+              <span id="format-badge" >video/mp4</span>
+            </div>
+            <!-- <div id="status-bar">
+              <div class="status-inner" id="status-inner">
+                <div class="spinner" id="status-spinner"></div>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar-fill" id="progress-fill"></div>
+                </div>
+              </div>
+            </div> -->
+            <div class="loader-container" id="loader-container">
+              <div class="loader">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+              </div>
+              <span id="status-text">Processing…</span>
+            </div>
+          </div>
+          
+          <div id="result-box-control-container">
+
+          
+            <div id="result-box">
+              <div class="result-card">
+                <div class="result-info">
+                  <div class="result-filename-container"> 
+                    <div class="result-filename" id="result-filename">output</div>
+                    <span id="result-filename-format" class="result-filename-format">.mp4</span>
+                  </div>
+                  <div class="result-size" id="result-size">Ready for download</div>
+                </div>
+                <button class="btn btn-sage" id="download-btn">⬇ Download</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
+      
 
+    </main>
 
-      <!-- <div class="card-2">
-        <div id="preview-box">
-          <div class="preview-label" style="margin-top:1.2rem">▶ Preview</div>
-          <div id="box" class="iframe-container">
-            <div class="iframe-placeholder-text" id="iframe-placeholder-text">No video</div>
-            <iframe 
-              class="yt-embed" 
-              id="yt-iframe" 
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-              allowfullscreen>
-            </iframe>
-          </div>
-        </div>
-
-        
-      </div> -->
-
-    </div>
+   
   </section>
 
   <hr class="section-divider">
 
-  <section id="about" class="section">
+  <section id="about" class="section about-section">
     <div class="section-tag">// About</div>
     <h2 class="section-title">What is <em>"neoTune"</em>&nbsp;&nbsp;?</h2>
     <div class="about-grid">
@@ -198,9 +228,9 @@
 
   <hr class="section-divider">
 
-  <section id="credits" class="section">
+  <section id="credits" class="section credit-section">
     <div class="section-tag">// Credits</div>
-    <h2 class="section-title">Built by <em></em></h2>
+    <h2 class="section-title">Built  <em></em></h2>
 
     <div class="credits-grid">
 
@@ -208,6 +238,7 @@
         <!-- <div class="owner-avatar">RN</div> -->
         <div class="owner-info">
           <div class="owner-details"> 
+            <p>By </p>
             <h3>ROTH Noreasakpheak</h3>
             <p>Developer &amp; Designer · AUPP, Phnom Penh</p>
           </div>
@@ -225,7 +256,7 @@
         </div>
 
         <div class="cover">
-          <span class="image-tag">This was me ↓</span>
+          <span class="image-tag">This was me <span>↓</span></span>
           <div class="cover-image">
             <img src="https://media1.tenor.com/m/tzFw_oW3F8wAAAAC/typing-fast.gif" alt="typing-fast">
           </div>
@@ -235,58 +266,34 @@
 
       <div class="credit-block">
         <div class="credit-block-label">Technologies</div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">HTML5 & CSS3 & Vanilla JS <span>(Frontend)</span></span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">FastAPI & Uvicorn <span>(Backend)</span></span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Deno <span>(JS runtime)</span></span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">yt-dlp <span>(Download)</span></span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">FFmpeg <span>(Format)</span></span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">YouTube iFrame API<span></span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">HTML5 &amp; CSS3 &amp; Vanilla JS <span>(Frontend)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">FastAPI &amp; Uvicorn <span>(Backend API)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text"><a href="https://github.com/yt-dlp/yt-dlp" target="_blank" rel="noopener">yt-dlp</a> <span>(Core Downloader)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text"><a href="https://ffmpeg.org/" target="_blank" rel="noopener">FFmpeg</a> <span>(Audio/Video Merger)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">YouTube iFrame API <span>(Video Player)</span></span></div>
       </div>
 
       <div class="credit-block">
         <div class="credit-block-label">Resources &amp; Fonts</div>
-        <!-- DM Mono -->
-        <div class="credit-row">
-          <div class="credit-dot"></div>
-          <span class="credit-text">
-            <a href="https://fonts.google.com/specimen/DM+Mono" target="_blank" rel="noopener">DM Mono</a> — Monospace Typography
-          </span>
-        </div>
-
-        <!-- Anton -->
-        <div class="credit-row">
-          <div class="credit-dot"></div>
-          <span class="credit-text">
-            <a href="https://fonts.google.com/specimen/Anton" target="_blank" rel="noopener">Anton</a> — Display Typography
-          </span>
-        </div>
-
-        <!-- Pixelify Sans -->
-        <div class="credit-row">
-          <div class="credit-dot"></div>
-          <span class="credit-text">
-            <a href="https://fonts.google.com/specimen/Pixelify+Sans" target="_blank" rel="noopener">Pixelify Sans</a> — Accent Typography
-          </span>
-        </div>
-        <!-- <div class="credit-row"><div class="credit-dot"></div><dspan class="credit-text">SVG noise via inline filter</span></div> -->
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text"><a href="https://fonts.google.com/specimen/DM+Mono" target="_blank" rel="noopener">DM Mono</a> <span>(Monospace Typography)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text"><a href="https://fonts.google.com/specimen/Anton" target="_blank" rel="noopener">Anton</a> <span>(Display Typography)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text"><a href="https://fonts.google.com/specimen/Pixelify+Sans" target="_blank" rel="noopener">Pixelify Sans</a> <span>(Accent Typography)</span></span></div>
       </div>
 
       <div class="credit-block">
         <div class="credit-block-label">Infrastructure</div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Render <span>(Front & Backend)</span></span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Telegram API <span>(Telegram Bot)</span></span></div>
-        <!-- <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">CDN — Cloudflare</span></div> -->
-        <!-- <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Domain — Namecheap</span></div> -->
-        <!-- <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Repo — GitHub</span></div> -->
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Render <span>(Hosting &amp; Deployment)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Telegram Bot API <span>(Additional Interface)</span></span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">GitHub <span>(Source Control)</span></span></div>
       </div>
-
 
       <div class="credit-block">
         <div class="credit-block-label">Legal &amp; Usage</div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">For personal use only</span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Respect content licenses</span></div>
-        <!-- <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">No DRM bypass</span></div>
-        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">MIT License (codebase)</span></div> -->
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Educational &amp; personal use only</span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">Respect original content creators</span></div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text">
+          Provided "as is" with no warranty or liability
+          <span></span></span></div>
       </div>
 
     </div>
@@ -295,7 +302,7 @@
 
   <footer>
     <div class="footer-logo">neo<span>Tune</span></div>
-    <div class="footer-copy">© 2026 ROTH Noreasakpheak · Built in Phnom Penh 🇰🇭</div>
+    <div class="footer-copy">© 2026 ROTH Noreasakpheak · Built in Phnom Penh - Camobodia</div>
   </footer>
 
   <script src="/static/script.js"></script>
