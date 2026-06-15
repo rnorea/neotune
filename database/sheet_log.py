@@ -6,9 +6,13 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+if os.path.exists('/etc/secrets/credentials.json'):
+    credentials_file = '/etc/secrets/credentials.json'
+else: 
+    credentials_file = '../credentials.json'
 
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
-creds = Credentials.from_service_account_file('credentials.json', scopes=SCOPES)
+creds = Credentials.from_service_account_file(credentials_file, scopes=SCOPES)
 client = gspread.authorize(creds)
 
 spreadsheet_id = os.getenv('GOOGLE_SHEET_ID')
