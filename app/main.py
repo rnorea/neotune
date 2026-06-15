@@ -152,7 +152,7 @@ async def process(payload: ProcessRequest, background_tasks: BackgroundTasks):
         print('\n---> file processed')
         print("---> absolute path: ", abs_path)
         print("---> filename: ", info['title'])
-        print(f'---> size: {info['size']}')
+        print('---> size: ',info['size'])
         return {
             "user_id": f"{info['user_id']}",
             'title': f"{info['title']}.{format_type}",
