@@ -156,7 +156,7 @@ async def process(payload: ProcessRequest, background_tasks: BackgroundTasks):
         return {
             "user_id": f"{info['user_id']}",
             'title': f"{info['title']}.{format_type}",
-            'size': f'{info['size']}'
+            'size': f"{info['size']}"
         }
         
     except Exception as e:
