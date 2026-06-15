@@ -5,10 +5,10 @@ import os
 
 load_dotenv()
 
-BOT_TOKEN = os.getenv('BOT_TOKEN')
-BACKEND_URL = os.getenv('BACKEND_URL')
-NGROK_URL = os.getenv("NGROK_URL")
-SECRET_TOKEN = os.getenv('SECRET_TOKEN')
+BOT_TOKEN = os.getenv('BOT_TOKEN', "")
+BACKEND_URL = os.getenv('BACKEND_URL', "")
+NGROK_URL = os.getenv("NGROK_URL","")
+SECRET_TOKEN = os.getenv('SECRET_TOKEN', "")
 
 async def set_webhook(entry_point_url = BACKEND_URL):
     bot = Bot(token=BOT_TOKEN)
