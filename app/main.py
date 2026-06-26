@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 
 from app.schemas import ProcessRequest, DownloadRequest, ProcessOut
 from bot.bot_main import ptb_app as bot_app
-from process_logic.logic import run_sync_download
+from process_logic.logic import run_sync_download, get_file_path
 
 
 load_dotenv()
@@ -155,7 +155,8 @@ async def process(payload: ProcessRequest, background_tasks: BackgroundTasks):
         print('---> size: ',info['size'])
         return {
             "user_id": f"{info['user_id']}",
-            'title': f"{info['title']}.{format_type}",
+            # 'title': f"{info['title']}.{format_type}",
+            'title': f"{info['title']}", # just raw title
             'size': f"{info['size']}"
         }
         
@@ -173,8 +174,8 @@ def download_processed_file(payload: DownloadRequest):
 
     try:
         folder_path = os.path.expanduser(f"~/temp/{user_id}")
-        title = [i for i in os.listdir(folder_path) if i!='cookies.txt'][0]
-        file_path = os.path.join(folder_path, title)
+        filename= [i for i in os.listdir(folder_path) if i!='cookies.txt'][0]
+        file_path = os.path.join(folder_path, filename)
 
         return_media_map = {
             "audio": {
@@ -191,14 +192,14 @@ def download_processed_file(payload: DownloadRequest):
             }
         }
 
-        print('---> title: ', title)
+        print('---> file: ', filename)
         print('---> download file path: ', file_path)
         print('---> file found. sending ... ')
 
         return FileResponse(
             path=file_path, 
             media_type= return_media_map[media_type][format_type],
-            filename=f"{title}"
+            filename=f"{filename}"
         )
 
     except:

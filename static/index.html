@@ -58,7 +58,7 @@
               autocomplete="off"
               spellcheck="false"
               onfocus="this.select()"
-              value="https://youtu.be/82-jTNka3uc?si=Ghh4LqYqfI0fFrvD"
+              value=""
             />
             <button class="btn btn-sage" id="preview-btn">Preview</button>
             
@@ -275,6 +275,7 @@
 
       <div class="credit-block">
         <div class="credit-block-label">Resources &amp; Fonts</div>
+        <div class="credit-row"><div class="credit-dot"></div><span class="credit-text"><a href="" target="_blank" rel="noopener">Pinterest</a> <span>(Temporary Icon)</span></span></div>
         <div class="credit-row"><div class="credit-dot"></div><span class="credit-text"><a href="https://fonts.google.com/specimen/DM+Mono" target="_blank" rel="noopener">DM Mono</a> <span>(Monospace Typography)</span></span></div>
         <div class="credit-row"><div class="credit-dot"></div><span class="credit-text"><a href="https://fonts.google.com/specimen/Anton" target="_blank" rel="noopener">Anton</a> <span>(Display Typography)</span></span></div>
         <div class="credit-row"><div class="credit-dot"></div><span class="credit-text"><a href="https://fonts.google.com/specimen/Pixelify+Sans" target="_blank" rel="noopener">Pixelify Sans</a> <span>(Accent Typography)</span></span></div>
@@ -305,6 +306,12 @@
     <div class="footer-copy">© 2026 ROTH Noreasakpheak · Built in Phnom Penh - Camobodia</div>
   </footer>
 
-  <script src="/static/script.js"></script>
+  <script>
+    const isLocal = window.location.hostname !== 'localhost' || window.location.hostname !== '127.0.0.1'
+    const scriptElement = document.createElement('script')
+    const script = isLocal ? 'script.js' : 'script.min.js'
+    scriptElement.src = `/static/${script}`
+    document.body.appendChild(scriptElement);
+  </script>
 </body>
 </html>

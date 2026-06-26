@@ -1,0 +1,175 @@
+import os
+import asyncio
+import shutil
+from functools import partial
+from telegram import Update
+from telegram.ext import ContextTypes
+from process_logic.logic import run_sync_download
+
+
+# separate funcs, really similar codes
+async def download_mp3(url_str, update: Update, context: ContextTypes.DEFAULT_TYPE,
+                       *, delete_after=False):
+
+    status_message = await update.message.reply_text("⏳ Processing your request...")
+
+    media_type = 'audio'
+    format_type = 'mp3'
+    
+    try:
+        print(f'Start downloading audio {format_type}')
+        info = await asyncio.to_thread(
+            run_sync_download, 
+            url_str, 
+            media_type,
+            format_type
+        )
+
+        file_path = info['file_path']
+        title = info['title']
+        folder_path = os.path.expanduser(f"~/temp/{info['user_id']}")
+
+        if os.path.exists(file_path):
+            await status_message.edit_text("🚀 Uploading to Telegram...")
+
+            print('--> finding the file')
+            with open(file_path, "rb") as audio_file:
+                print('--> file found')
+                await update.message.reply_audio(
+                    audio=audio_file, 
+                    title=f"{title}.mp3",
+                    caption="Here is your processed audio!"
+                )
+                print('--> file sent')
+
+            if delete_after:
+                shutil.rmtree(folder_path)
+                print('--> file deleted')
+        else:
+            print('--> file not found')
+            await status_message.edit_text("❌ Error: Processed file could not be found.")
+
+    except Exception as e:
+        print(f"\n===> An error occurred: {e}")
+        await status_message.edit_text(f"❌ An error occurred")
+
+async def download_mp4(url_str, update: Update, context: ContextTypes.DEFAULT_TYPE,
+                       *, delete_after=False):
+
+    status_message = await update.message.reply_text("⏳ Processing your request...")
+
+    media_type = 'video'
+    format_type = 'mp4'
+    
+    try:
+        print(f'Start downloading video {format_type}')
+
+        video_quality = ['size', 'telegram']
+        download_func = partial(
+            run_sync_download, 
+            url_str,                   
+            media_type, 
+            format_type,
+            video_quality=video_quality
+        )
+        info = await asyncio.to_thread(download_func)
+
+        file_path = info['file_path']
+        folder_path = os.path.expanduser(f"~/temp/{info['user_id']}")
+
+        if os.path.exists(file_path):
+            await status_message.edit_text("🚀 Uploading to Telegram...")
+
+            print('--> finding the file')
+            with open(file_path, "rb") as video_file:
+                print('--> file found')
+                await update.message.reply_video(
+                    video=video_file, 
+                    caption="Here is your processed video!",
+                    supports_streaming=True  
+                )
+                print('--> file sent')
+
+            if delete_after:
+                shutil.rmtree(folder_path)
+                print('--> file deleted')
+        else:
+            print('--> file not found')
+            await status_message.edit_text("❌ Error: Processed file could not be found.")
+
+    except Exception as e:
+        print(f"\n===> An error occurred: {e}")
+        await status_message.edit_text(f"❌ An error occurred")
+
+# integrad functions above into dynmic one
+async def download_media(
+    url_str: str, 
+    update: Update, 
+    context: ContextTypes.DEFAULT_TYPE, 
+    *, 
+    media_type: str = 'audio',
+    format_type: str = 'mp3',
+    delete_after: bool = False
+):
+    status_message = await update.message.reply_text("⏳ Processing your request...")
+    
+    try:
+        print(f'\n\n===> Start downloading {media_type} ({format_type})')
+        
+        video_quality = None
+        if media_type=='video':
+            video_quality = ['size', 'telegram']
+            
+        print('\n\nvideo quality: ', video_quality)
+        # run the synchronous download in a separate thread
+        download_func = partial(
+            run_sync_download, 
+            url_str, 
+            media_type, 
+            format_type,
+            video_quality= video_quality
+        )
+        info = await asyncio.to_thread(download_func)
+
+        file_path = info['file_path']
+        title = info.get('title', 'Processed Media')
+        folder_path = os.path.expanduser(f"~/temp/{info['user_id']}")
+        # print('\nsize: ', info['size_on_disk'])
+        print('\n===> finding file')
+        if os.path.exists(file_path):
+            await status_message.edit_text("🚀 Uploading to Telegram...")
+            print('--> file found')
+
+            with open(file_path, "rb") as media_file:
+                print(f'--> sending {media_type} {format_type}')
+                match f'{media_type}-{format_type}':
+                    case 'audio-mp3' | 'audio-wav' | 'audio-m4a':
+                        await update.message.reply_audio(
+                            audio=media_file, 
+                            title=f"{title}.{format_type}",
+                            caption=f"Here is your processed audio!"
+                        )
+                    case 'video-mp4' | 'video-mkv':
+                        await update.message.reply_video(
+                            video=media_file, 
+                            caption="Here is your processed video!",
+                            supports_streaming=True  
+                        )    
+                        
+                    case _: # default, most likely not running
+                        await update.message.reply_document(
+                            document=media_file,
+                            caption=f"Uploaded {title}.{format_type} as a generic file."
+                        )
+                print('--> file sent')
+
+            if delete_after:
+                shutil.rmtree(folder_path)
+                print('--> file deleted')
+        else:
+            print('--> file not found')
+            await status_message.edit_text("❌ Error: Processed file could not be found.")
+
+    except Exception as e:
+        print(f"\n===> An error occurred: {e}")
+        await status_message.edit_text("❌ An error occurred")

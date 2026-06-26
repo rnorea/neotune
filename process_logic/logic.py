@@ -1,13 +1,16 @@
 import yt_dlp
-import time
 import shutil
 from fastapi import BackgroundTasks
 import os
 import uuid
 import asyncio
 # import asyncio
+# from existing_media import existing_media
 from config import DELAY_BEFORE_DELETE, LIMIT_AUDIO_DURATION, LIMIT_VIDEO_DURATION
 from database.sheet_log import save_log
+from process_logic.existing_media import add_media, remove_media, has_media, get_media
+# from existing_media import add_media, remove_media, has_media, get_media
+
 
 async def cleanup_folder(folder_path: str, delay: int = 300):
     try:
@@ -28,11 +31,75 @@ def limit_duration_s(d):
         return None
     return duration_filter
 
+def bytes_to_mb(total_bytes)->str:
+    size_mb = total_bytes/ (1024 * 1024) 
+    size = f'{size_mb:.2f}'
+    return size
+
+def get_url_meta(url: str) -> str:
+    ydl_opts = {
+        'extract_flat': False,
+        'noplaylist': True,
+        'quiet': True
+    }
+    
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        info = ydl.extract_info(url, download=False)
+        
+        duration = info['duration']
+        resolution = info.get('resolution', '--none--')
+        fps = info.get('fps', '--none--')
+        original_ext = info['ext']
+        platform = info.get('extractor_key').lower()
+        url_id = info['id']
+        filename = ydl.prepare_filename(info)
+        title = info['title']
+
+        raw_categories = info.get('categories', [])
+        categories = ' ,'.join(raw_categories)
+
+        size_b = info.get('filesize') or info.get('filesize_approx')
+        size = bytes_to_mb(size_b)
+        
+        return_info = {
+            'duration': duration,
+            'title': title,
+            'url': url,
+            'categories': categories,
+            'resolution': resolution,
+            'fps': fps,
+            'ext': original_ext,
+            'platform': platform,
+            'id': url_id,
+            'filename': filename,
+            'size': size
+        }
+        # print('\n\n===> get filename: ', filename)
+        return return_info
+
+def get_file_path(user_id):
+    folder_path = os.path.expanduser(f"~/temp/{user_id}")
+    file_name = [i for i in os.listdir(folder_path) if i!='cookies.txt'][0]
+    file_path = os.path.join(folder_path, file_name)
+    print('\n\n====> file path',file_path)
+    return file_path
+
+def construct_file_path(user_id, title, format_type):
+    folder_path = os.path.expanduser(f"~/temp/{user_id}")
+    file_name = title + f".{format_type}"
+    file_path = os.path.join(folder_path, file_name)
+    return  file_path
+
+def construct_unique_id(info, format_type):
+    return f"{info.get('platform')}-{format_type}-{info.get('id')}"
+
+
 def get_out_opt(media_type: str, format_type: str, 
                 out_folder: str, out_path: str,
                 *, 
                 no_playlist = True, 
-                limit_length = None):
+                limit_length = None,
+                video_quality: list = None):
     
     # length limit
     if not limit_length:
@@ -41,6 +108,25 @@ def get_out_opt(media_type: str, format_type: str,
                 limit_length = LIMIT_AUDIO_DURATION
             case 'video-mp4':
                 limit_length = LIMIT_VIDEO_DURATION
+
+
+    # video quality
+    video_qualities_list = {
+        'resolution': {
+            'best': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
+            '720': 'bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best',
+            '480': 'bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480][ext=mp4]/best' 
+        },
+        'size': {
+            # telegram limit size is ~50m
+            # this quality set the limit to <45
+            'telegram': 'bestvideo[filesize<45M][ext=mp4]+bestaudio[ext=m4a]/best[filesize<45M][ext=mp4]/best'
+        }
+    }
+    if not video_quality:
+        final_video_quality = video_qualities_list['resolution']['best']
+    else:
+        final_video_quality = video_qualities_list[video_quality[0]][video_quality[1]]
 
     # cookies
     original_cookie_path = '/etc/secrets/cookies.txt' 
@@ -55,7 +141,17 @@ def get_out_opt(media_type: str, format_type: str,
         'http_headers': {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)...',
         },
+        # 'extractor_args': {
+        #     'youtube': {
+        #         'player_client': ['web_safari']
+        #     }
+        # },
         # 'js_runtimes': ['node'],
+        # 'restrictfilenames': True,
+        # 'windowsfilenames': True,
+        # 'replace_in_metadata': {
+        #     'title': {'"': "'"},
+        # },
         'cookiefile': cookie_path,
         'nocheckcertificate': True,
         'outtmpl': out_path,
@@ -83,7 +179,7 @@ def get_out_opt(media_type: str, format_type: str,
         'video': {
             'mp4': {
                 **d_opts,
-                'format': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
+                'format': final_video_quality,
             },
             'webm': {
                 **d_opts,
@@ -99,100 +195,92 @@ def run_sync_download(url_str: str,
                       format_type: str,                
                       background_tasks: BackgroundTasks = None,
                       *,
-                      limit_length = None):
+                      limit_length = None,
+                      video_quality: list = None):
 
-    user_id = uuid.uuid4()
-    
+    # check if the media already downloaded
+    url_info = get_url_meta(url_str)
+    unique_id = construct_unique_id(url_info, format_type)
+
+    # if there is this exact id in the list(dictionary)
+    if has_media(unique_id):
+        user_id = get_media(unique_id)['user_id']
+        file_path = get_file_path(user_id)
+        
+        if os.path.exists(file_path):
+            # check if that file exists
+            print('\n\n==> file exists, skip download <==\n')
+
+            # file_path = construct_file_path(user_id, url_info.get('title'), url_info.get('format_type'))   
+            return_obj = get_media(unique_id)
+            # return_obj.update({'file_path': file_path})
+            return return_obj
+        
+        else:
+            # if not exists, remove from dict 
+            # cuz remove_media() will not override the existing one
+            remove_media(unique_id)
+
+        
+    # if that media is not in the storage
+    print('\n\n===> Start run download <===\n')
+
+    user_id = str(uuid.uuid4())
+
     download_dir = os.path.expanduser(f"~/temp/{user_id}")
-    out_path = os.path.join(download_dir, f'%(title)s.%(ext)s')
-
     os.makedirs(download_dir, exist_ok=True)
+
+    out_path = os.path.join(download_dir, f'%(title)s.%(ext)s')
+    file_path = construct_file_path(user_id, url_info.get('title'), format_type)   
     
     opts = get_out_opt(
         media_type, 
         format_type, 
         download_dir, 
         out_path, 
-        limit_length=limit_length
+        limit_length=LIMIT_VIDEO_DURATION
     )
-
 
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url_str, download=True)
+            print('-----> Start yt dlp <-----\n')
+            # info = ydl.extract_info(url_str, download=True)
+            ydl.download([url_str])
             
-            duration = info['duration']
-            raw_title = info['title']
+            bytes_on_disk = os.path.getsize(file_path)
+            mb_on_disk = bytes_to_mb(bytes_on_disk)
 
-            file_path = ydl.prepare_filename(info)
-            new_path = os.path.splitext(file_path)[0] + f".{format_type}"
-            
-            bytes_on_disk = os.path.getsize(new_path)
-            mb_on_disk = bytes_on_disk / (1024 * 1024) 
-            mb_on_disk = f'{mb_on_disk:.2f} MB'
-
-            platform = 'telegram'
+            request_from = 'telegram'
             if background_tasks:
-                platform = 'web'
-                background_tasks.add_task(
-                    cleanup_folder, 
-                    download_dir,
-                    DELAY_BEFORE_DELETE)
-
-            
-            save_log({
-              'platform': platform,
-              'media_type': media_type,
-              'format_type': format_type,
-              'duration': duration,
-              'title': raw_title,
-              'url': url_str,
-              'size': mb_on_disk
-              })
-
-            return_obj = {
+                request_from = 'web'
+                # background_tasks.add_task(
+                #     cleanup_folder, 
+                #     download_dir,
+                #     DELAY_BEFORE_DELETE)
+                
+            request_info = {
                 'user_id': user_id,
-                'file_path': new_path,
-                'title': raw_title,
-                'duration': duration,
-                'size': mb_on_disk
+                'file_path': file_path,
+                'size_on_disk': mb_on_disk,
+                'request_from': request_from,
+                'media_type': media_type,
+                'format_type': format_type
             }
+            return_obj = {
+                **url_info,
+                **request_info                
+            }
+            # print('\n\nReturn file path: ',return_obj['file_path'])
+            save_log(return_obj)
+            add_media(unique_id, return_obj)
 
-            print('\n===> yt dlp succeed')
+            print('\n(ytlp) ===> yt dlp succeed')
             return return_obj
         
     except Exception as e:
-        print('\n=====>> yt dlp block caught an internal error:')
+        print('\n\n(run sync) =====>> yt dlp block caught an internal error:')
         print(f"Error Type: {type(e).__name__}")
         print(f"Error Message: {e}")
         return {}
         
-# async def run_sync_download2(url_str: str,             
-#                       format_type: str,               
-#                       limit_length = None):
-# 
-#     user_id = uuid.uuid4()
-#     
-#     download_dir = os.path.expanduser(f"~/temp/{user_id}")
-#     out_path = os.path.join(download_dir, f'%(title)s.%(ext)s')
-# 
-#     
-# 
-#     os.makedirs(download_dir, exist_ok=True)
-#     
-#     
-# 
-# 
-#     download_dir = os.path.expanduser(f"~/temp/{user_id}")
-#     out_path = os.path.join(download_dir, f'%(title)s.%(ext)s')
-# 
-#     opts = get_out_opt(format_type, out_path, limit_length=limit_length)
-# 
-#     with yt_dlp.YoutubeDL(opts) as ydl:
-#         info = ydl.extract_info(url_str, download=True)
-#         file_path = ydl.prepare_filename(info)
-#         
-#         new_path = os.path.splitext(file_path)[0] + f".{format_type}"
-#         title = info['title']
-# 
-#         return new_path, title
+

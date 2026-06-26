@@ -6,10 +6,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+# spredsheet credential
 if os.path.exists('/etc/secrets/credentials.json'):
+    # for render server
     credentials_file = '/etc/secrets/credentials.json'
 else: 
-    credentials_file = '../credentials.json'
+    credentials_file = 'credentials.json'
 
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
 creds = Credentials.from_service_account_file(credentials_file, scopes=SCOPES)
@@ -19,7 +21,10 @@ spreadsheet_id = os.getenv('GOOGLE_SHEET_ID')
 spreadsheet = client.open_by_key(spreadsheet_id)
 worksheet = spreadsheet.worksheet('logs')
 
-# total_rows = len(worksheet.col_values(1))
+# create a new sheet, not yet tested
+def _create_worksheet(title='logs', rows=100, cols=10):
+    worksheet = spreadsheet.add_worksheet(title=title, rows=rows, cols=cols)
+    return worksheet
 
 def save_log(log):
   d_log={
@@ -40,12 +45,24 @@ def save_log(log):
     date, 
     time, 
     "=ROW()-1", 
-    d_log['platform'],
-    d_log['media_type'], 
+    d_log['request_from'],
+    d_log['media_type'],
     d_log['format_type'],
+
     d_log['duration'],
+    d_log['size'],
+    d_log['size_on_disk'],
+
+
+    d_log['platform'],
+    d_log['id'],
+    d_log['categories'],
     d_log['title'],
-    d_log['url']
+    d_log['url'],
+    d_log['ext'], 
+    d_log['resolution'],
+    d_log['fps']
+
   ]
   
   worksheet.append_row(

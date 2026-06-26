@@ -8,17 +8,11 @@ function updateBadge() {
   document.getElementById('format-badge').textContent = `${selectedType}/${fmt}`;
 }
 updateBadge()
-// init badge
 
 
 function formatFilename(videoId, type, format) {
   return `${videoId}_${type}.${format}`;
 }
-
-// function simulateFileSize() {
-//   const sizes = ['12.4 MB', '34.7 MB', '8.1 MB', '58.2 MB', '21.9 MB'];
-//   return sizes[Math.floor(Math.random() * sizes.length)];
-// }
 
 // disable and remove class functions
 function disableElement(element, dis=true){
@@ -74,6 +68,7 @@ function loading({status=null, show=null}){
       removeClass(container, 'fail')
       removeClass(container, 'success')
 
+      statusText.textContent = 'Processing!'; 
       container.classList.add('show')
     }
     else container.classList.remove('show')
@@ -176,9 +171,12 @@ function updateIframe(embedUrl){
     const iframe = document.getElementById('yt-iframe');
     const iframe_text = document.getElementById('iframe-placeholder-text')
 
-    iframe.src = 'about:blank';
-
-    iframe.src = embedUrl;
+//     iframe.src = 'about:blank';
+// 
+//     iframe.src = embedUrl;
+    if (iframe.src !== embedUrl) {
+      iframe.src = embedUrl; // ✅ single assignment, no double-load
+    } 
     iframe_text.innerText = '';
     disableControllers(false)
     
@@ -190,6 +188,7 @@ function updateIframe(embedUrl){
     console.warn('YouTube load failed:', err);
   }
 }
+
 function handleUrlInput(element){
 
   const url = element.value.trim();
@@ -215,9 +214,9 @@ function handleUrlInput(element){
   }
   
   const {embedUrl, targetVideoId} = get_embeded_url(mediaInfo)
-  setTimeout(()=>{
-    updateIframe(embedUrl)
-  }, 500)
+
+  updateIframe(embedUrl)
+
   
   t.style.backgroundColor = 'rgba(51, 51, 51, 0)'
   currentVideoId = targetVideoId; 
@@ -282,43 +281,49 @@ function downloadLink(blob, filename){
   window.URL.revokeObjectURL(downloadUrl);
 }
 // download req
-function downloadRequest({user_id, format, selectedType, filename, size}){
+async function downloadRequest({user_id, format, selectedType, filename, size}){
+  // prepare download box
   document.getElementById('result-box').style.display = 'flex'
   document.getElementById('result-filename').innerText = filename
   document.getElementById('result-filename-format').innerText = `.${format}`
-  document.getElementById('result-size').innerText = size
+  document.getElementById('result-size').innerText = `${size} MB`
+ 
+  // pre fetch the proccessed media
+  let fileres = null
+  let blob = null
+  try{
+    fileres = await fetch('/api/download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        'user_id': user_id, 
+        'format_type': format,
+        'media_type': selectedType })
+    });
+    
+    if (fileres.ok) {
+      blob = await fileres.blob()
+      console.log('Media arrived')
+    }   
 
+  }catch(e){
+    disabledDownloader()
+    console.error('Not found. Error: ', e)
+    return false
+  }
+
+  // download btn
   const downloadBtn = document.getElementById('download-btn')
   // use .onclick cuz it overwrite the previous click callback 
   // addEventListener('click') stacks the callbacks, not a good practice
   downloadBtn.onclick = async () => {
-    try{
-      const fileres = await fetch('/api/download', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          'user_id': user_id, 
-          'format_type': format,
-          'media_type': selectedType })
-      });
-      
-      if (!fileres.ok){
-        throw new Error('Failed to fetch the file from server.');
-        // remove the disable class from downlaod btn
-        disabledDownloader()
-      }
-      
-      // recieve file from backend
-      const blob = await fileres.blob();
+    if (fileres && blob){
       downloadLink(blob, filename)
-
-      return true
-
-    }catch(e){
+    }else{
+      throw new Error('Failed to fetch the file from server.');
+      // remove the disable class from downlaod btn
       disabledDownloader()
-      console.error('Not found. Error: ', e)
-      return false
-    }
+    }   
   }   
 }
 // error feedback
@@ -345,35 +350,34 @@ async function processRequest({format, url}){
 
     if(!res.ok){
       errorFeedback()
-    }else{
-
-
-
-      const data = await res.json();
-
-      const user_id = data['user_id']
-      const filename = data['title']
-      const size = data['size']
-
-      const result = {
-        user_id, 
-        format,
-        selectedType, 
-        filename, 
-        size
-      }
-
-      downloadRequest(result)
-
-      // 
-      loading({status:true})
-      // set time out to this block to keep them align with the loader ~500ms?
-      setTimeout(()=>{
-        console.log('Proccess succeed')
-        disableControllers(false)
-        disabledDownloader(false)
-      }, 500)
+      return
     }
+
+    const data = await res.json();
+
+    const user_id = data['user_id']
+    const filename = data['title']
+    const size = data['size']
+
+    const result = {
+      user_id, 
+      format,
+      selectedType, 
+      filename, 
+      size
+    }
+
+    downloadRequest(result)
+
+    // 
+    loading({status:true})
+    // set time out to this block to keep them align with the loader ~500ms?
+    setTimeout(()=>{
+      console.log('Proccess succeed')
+      disableControllers(false)
+      disabledDownloader(false)
+    }, 500)
+    
 
   }catch(e){    
     errorFeedback()
@@ -399,7 +403,7 @@ document.getElementById('process-btn').addEventListener('click', async () => {
 
 // scroll hide on mobile
 function onScrollHide(ele, hide=true){
-  if(!ele.match) return
+  if(!ele.matches) return
 
   let lastScroll=0
   window.addEventListener('scroll', ()=>{
