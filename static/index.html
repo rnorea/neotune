@@ -257,12 +257,10 @@
   </footer>
 
   <script>
-    const currentEnv = process.env.ENV || 'development';
-    const isDev = currentEnv === 'development';
+    const isDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
     const scriptElement = document.createElement('script');
     const script = isDev ? 'script.js' : 'script.min.js';
-
     scriptElement.src = `/static/${script}`;
     document.body.appendChild(scriptElement);
   </script>
