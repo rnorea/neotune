@@ -80,11 +80,14 @@ async def telegram_webhook(
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid JSON")
     
+    now = time.strftime('%H:%M:%S')
+    print(f'\n[{now}] ==> Telegram Request <==\n')
+
     update = Update.de_json(data, bot_app.bot)
     await bot_app.process_update(update) 
 
-    now = time.strftime('%H:%M:%S')
-    print(f'\n[{now}] ==> Telegram Request <==\n')
+    
+    
 
     return {"status": "ok"}
 
@@ -139,7 +142,8 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
     if not x_device_id:
         raise HTTPException(status_code=400, detail="X-Device-ID header missing")
     
-    print('\n==>  Frontend Process Request')
+    now = time.strftime('%H:%M:%S')
+    print(f'\n[{now}] ==>  Frontend Process Request')
 
     url_str = str(payload.url)
     media_type = payload.media_type
@@ -186,7 +190,8 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
 
 @app.post('/api/download')
 def download_processed_file(payload: DownloadRequest):
-    print('\n==> Frontend Download Request <==\n')
+    now = time.strftime('%H:%M:%S')
+    print(f'\n[{now}] ==> Frontend Download Request <==\n')
 
     user_id = payload.user_id
     media_type = payload.media_type

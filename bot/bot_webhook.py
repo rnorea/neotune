@@ -29,5 +29,6 @@ async def delete_webhook():
 
 
 if __name__ == "__main__":
-    asyncio.run(set_webhook(NGROK_URL))
+    # asyncio.run(set_webhook(NGROK_URL))
     # asyncio.run(delete_webhook())
+    asyncio.run(set_webhook(BACKEND_URL))
