@@ -1,3 +1,16 @@
+const deviceId = ()=>{
+  const key = 'neotune-device-id'
+
+  const device = localStorage.getItem(key)
+  console.log('dev: ', device)
+  if(device)  return device
+
+  const newDevice = crypto.randomUUID();
+  localStorage.setItem(key, newDevice)
+  console.log('new: ', newDevice)
+  return newDevice
+}
+
 
 let selectedType = 'audio';
 let currentVideoId = null;
@@ -54,7 +67,7 @@ function removeClass(container, className){
 
 
 // loader loading
-function loading({status=null, show=null}){
+function loading({status=null, show=null, limit=null}){
 
   const container = document.getElementById('loader-container');
   const statusText = document.getElementById('status-text');
@@ -87,6 +100,14 @@ function loading({status=null, show=null}){
 
       statusText.textContent = 'Process Fail!';
     }
+  }
+  if(limit!==null){
+    removeClass(container, 'success')
+    container.classList.add('fail');
+
+    let limitMinute = 1
+    if(limit['15']) limitMinute = 15
+    statusText.innerText = `You've reached limit.\n(${limitMinute}mn cooldown)`;
   }
 }
 
@@ -332,15 +353,18 @@ function errorFeedback(){
   loading({status:false})
   disableControllers(false)
 
-  console.error("Server is not responding")
+  console.error("Server could not process the URL.")
 }
 // send fetch
 async function processRequest({format, url}){
-
+  loading({show:true})
   try{
     const res = await fetch('/api/process', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+         'X-Device-ID': deviceId()
+      },
       body: JSON.stringify({ 
         'url': url, 
         'format_type': format,
@@ -349,11 +373,24 @@ async function processRequest({format, url}){
     });
 
     if(!res.ok){
-      errorFeedback()
+      setTimeout(()=>{
+        errorFeedback()
+      }, 500)
       return
     }
 
     const data = await res.json();
+    const limit = data.limit
+    if(limit && limit.status){
+      console.log('\n\n\nLIMIT\n\n\n')
+      setTimeout(() => {
+        loading({limit})
+        disableControllers(false)
+        disabledDownloader(false)
+      }, 500);
+      
+      return
+    }
 
     const user_id = data['user_id']
     const filename = data['title']
@@ -370,10 +407,11 @@ async function processRequest({format, url}){
     downloadRequest(result)
 
     // 
-    loading({status:true})
+    
     // set time out to this block to keep them align with the loader ~500ms?
     setTimeout(()=>{
       console.log('Proccess succeed')
+      loading({status:true})
       disableControllers(false)
       disabledDownloader(false)
     }, 500)

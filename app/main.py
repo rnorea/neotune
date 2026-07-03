@@ -9,6 +9,8 @@ import contextlib
 import os
 import asyncio
 from telegram import Update
+from functools import partial
+import time
 
 from dotenv import load_dotenv
 
@@ -81,7 +83,8 @@ async def telegram_webhook(
     update = Update.de_json(data, bot_app.bot)
     await bot_app.process_update(update) 
 
-    print('\n==> Telegram Request')
+    now = time.strftime('%H:%M:%S')
+    print(f'\n[{now}] ==> Telegram Request <==\n')
 
     return {"status": "ok"}
 
@@ -132,21 +135,37 @@ async def telegram_webhook(
 #         raise HTTPException(status_code=400, detail=f"{media_type.title()} processing failed: {str(e)}")
 
 @app.post('/api/process', response_model=ProcessOut, status_code=201)
-async def process(payload: ProcessRequest, background_tasks: BackgroundTasks):
+async def process(request: Request, payload: ProcessRequest, background_tasks: BackgroundTasks, x_device_id: str | None = Header(None)):
+    if not x_device_id:
+        raise HTTPException(status_code=400, detail="X-Device-ID header missing")
+    
     print('\n==>  Frontend Process Request')
 
     url_str = str(payload.url)
     media_type = payload.media_type
     format_type = payload.format_type
 
+    identifier = f"web:{request.client.host}-{x_device_id}"
     try:
-        info = await asyncio.to_thread(
+        download_func = partial(
             run_sync_download, 
             url_str, 
             media_type,
             format_type,
-            background_tasks
+            background_tasks,
+            identifier= identifier
         )
+        info = await asyncio.to_thread(download_func)
+        limit = info.get('limit', False)
+        if limit:
+            # limit_text = '15 minutes' if limit.get('15') else '1 minute'
+            return {
+                "user_id": '',
+                # 'title': f"{info['title']}.{format_type}",
+                'title': '', # just raw title
+                'size': '',
+                'limit': limit
+            }
 
         abs_path = os.path.abspath(info['file_path'])
         print('\n---> file processed')
@@ -157,7 +176,8 @@ async def process(payload: ProcessRequest, background_tasks: BackgroundTasks):
             "user_id": f"{info['user_id']}",
             # 'title': f"{info['title']}.{format_type}",
             'title': f"{info['title']}", # just raw title
-            'size': f"{info['size']}"
+            'size': f"{info['size']}",
+            'limit': {}
         }
         
     except Exception as e:
@@ -166,13 +186,14 @@ async def process(payload: ProcessRequest, background_tasks: BackgroundTasks):
 
 @app.post('/api/download')
 def download_processed_file(payload: DownloadRequest):
-    print('\n==> Frontend Download Request')
+    print('\n==> Frontend Download Request <==\n')
 
     user_id = payload.user_id
     media_type = payload.media_type
     format_type = payload.format_type
 
     try:
+        # should modify get_file_path to return folderpath, filename, file_path
         folder_path = os.path.expanduser(f"~/temp/{user_id}")
         filename= [i for i in os.listdir(folder_path) if i!='cookies.txt'][0]
         file_path = os.path.join(folder_path, filename)

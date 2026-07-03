@@ -117,23 +117,39 @@ async def download_media(
         print(f'\n\n===> Start downloading {media_type} ({format_type})')
         
         video_quality = None
+        limit_length = None
         if media_type=='video':
             video_quality = ['size', 'telegram']
-            
-        print('\n\nvideo quality: ', video_quality)
+            limit_length = 450 # below 8 minutes
+        identifier = f"tg:{update.effective_user.id}"
         # run the synchronous download in a separate thread
         download_func = partial(
             run_sync_download, 
             url_str, 
             media_type, 
             format_type,
-            video_quality= video_quality
+            video_quality= video_quality,
+            identifier= identifier
+            # limit_length= limit_length
         )
         info = await asyncio.to_thread(download_func)
 
-        file_path = info['file_path']
+        limit = info.get('limit', False)
+        if limit:
+            limit_text = '15 minutes' if limit.get('15') else '1 minute'
+            await status_message.edit_text(
+                f"❌ You have reached the limit with {limit_text} cooldown." 
+                "\n\nUse /limit to see the details😊"
+            )
+            return
+        
+        # should modify get_file_path to return folderpath, filename, file_path
+        # file_path = info['file_path']
         title = info.get('title', 'Processed Media')
         folder_path = os.path.expanduser(f"~/temp/{info['user_id']}")
+        filename= [i for i in os.listdir(folder_path) if i!='cookies.txt'][0]
+        file_path = os.path.join(folder_path, filename)
+
         # print('\nsize: ', info['size_on_disk'])
         print('\n===> finding file')
         if os.path.exists(file_path):

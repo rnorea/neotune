@@ -3,13 +3,16 @@ import shutil
 from fastapi import BackgroundTasks
 import os
 import uuid
+import time
 import asyncio
 # import asyncio
 # from existing_media import existing_media
 from config import DELAY_BEFORE_DELETE, LIMIT_AUDIO_DURATION, LIMIT_VIDEO_DURATION
 from database.sheet_log import save_log
+from process_logic.url_pattern import get_unique_id
 from process_logic.existing_media import add_media, remove_media, has_media, get_media
 # from existing_media import add_media, remove_media, has_media, get_media
+from process_logic.rate_limit import is_rate_limited
 
 
 async def cleanup_folder(folder_path: str, delay: int = 300):
@@ -138,8 +141,8 @@ def get_out_opt(media_type: str, format_type: str,
 
     # options default
     d_opts = {
-        'http_headers': {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)...',
+        "http_headers": {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         },
         # 'extractor_args': {
         #     'youtube': {
@@ -152,11 +155,17 @@ def get_out_opt(media_type: str, format_type: str,
         # 'replace_in_metadata': {
         #     'title': {'"': "'"},
         # },
+        "ratelimit": 2000000,
+        "sleep_interval": 3,
+        "max_sleep_interval": 8,
+        "sleep_interval_requests": 1,
         'cookiefile': cookie_path,
-        'nocheckcertificate': True,
+        'nocheckcertificate': False,
         'outtmpl': out_path,
         'match_filter': limit_duration_s(limit_length),
         'noplaylist': no_playlist,
+        "ignoreerrors": False,
+        "quiet": True,
     }
     
     # options
@@ -196,33 +205,40 @@ def run_sync_download(url_str: str,
                       background_tasks: BackgroundTasks = None,
                       *,
                       limit_length = None,
-                      video_quality: list = None):
+                      video_quality: list = None,
+                      identifier = ''):
 
+    
+    limit = is_rate_limited(identifier)
+    is_limit = limit.get('limit', False)
+    if is_limit and is_limit.get('status'):
+        print('\n\n===> Limit Reached <===\n')
+        print('is limit: ', is_limit)
+        return limit
+    # return limit
+
+    # test limit
+    # return {'limit': {'status':True, '1':False, '15':True}}
+    
     # check if the media already downloaded
-    url_info = get_url_meta(url_str)
-    unique_id = construct_unique_id(url_info, format_type)
-
+    unique_id = get_unique_id(url_str, format_type)
     # if there is this exact id in the list(dictionary)
     if has_media(unique_id):
         user_id = get_media(unique_id)['user_id']
         file_path = get_file_path(user_id)
-        
+
         if os.path.exists(file_path):
             # check if that file exists
             print('\n\n==> file exists, skip download <==\n')
-
-            # file_path = construct_file_path(user_id, url_info.get('title'), url_info.get('format_type'))   
             return_obj = get_media(unique_id)
-            # return_obj.update({'file_path': file_path})
             return return_obj
-        
         else:
             # if not exists, remove from dict 
             # cuz remove_media() will not override the existing one
             remove_media(unique_id)
-
-        
-    # if that media is not in the storage
+    
+   
+    
     print('\n\n===> Start run download <===\n')
 
     user_id = str(uuid.uuid4())
@@ -231,24 +247,62 @@ def run_sync_download(url_str: str,
     os.makedirs(download_dir, exist_ok=True)
 
     out_path = os.path.join(download_dir, f'%(title)s.%(ext)s')
-    file_path = construct_file_path(user_id, url_info.get('title'), format_type)   
+    
     
     opts = get_out_opt(
         media_type, 
         format_type, 
         download_dir, 
         out_path, 
-        limit_length=LIMIT_VIDEO_DURATION
+        limit_length=limit_length,
+        video_quality=video_quality
     )
-
+    
     try:
+        return_info = dict()
+        # return {'limit': True}
+        
         with yt_dlp.YoutubeDL(opts) as ydl:
             print('-----> Start yt dlp <-----\n')
-            # info = ydl.extract_info(url_str, download=True)
-            ydl.download([url_str])
+
+            info = ydl.extract_info(url_str, download=True)
+            
+            duration = info['duration']
+            resolution = info.get('resolution', '--none--')
+            fps = info.get('fps', '--none--')
+            original_ext = info['ext']
+            platform = info.get('extractor_key').lower()
+            url_id = info['id']
+
+            raw_categories = info.get('categories', [])
+            categories = ' ,'.join(raw_categories)
+
+            size_b = info.get('filesize') or info.get('filesize_approx')
+            size = bytes_to_mb(size_b)
+
+            filename = ydl.prepare_filename(info)
+            title = info['title']
+            file_path = construct_file_path(user_id, title, format_type) 
             
             bytes_on_disk = os.path.getsize(file_path)
             mb_on_disk = bytes_to_mb(bytes_on_disk)
+            
+            return_info = {
+                'duration': duration,
+                'title': title,
+                'url': url_str,
+                'categories': categories,
+                'resolution': resolution,
+                'fps': fps,
+                'ext': original_ext,
+                'platform': platform,
+                'id': url_id,
+                'filename': filename,
+                'size': size
+            }
+
+            
+
 
             request_from = 'telegram'
             if background_tasks:
@@ -267,7 +321,7 @@ def run_sync_download(url_str: str,
                 'format_type': format_type
             }
             return_obj = {
-                **url_info,
+                **return_info,
                 **request_info                
             }
             # print('\n\nReturn file path: ',return_obj['file_path'])

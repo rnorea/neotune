@@ -10,6 +10,7 @@ class ProcessOut(BaseModel):
     user_id: str
     title: str
     size: str
+    limit: dict
 
 class DownloadRequest(BaseModel):
     user_id: str
