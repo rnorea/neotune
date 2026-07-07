@@ -2,12 +2,12 @@ const deviceId = ()=>{
   const key = 'neotune-device-id'
 
   const device = localStorage.getItem(key)
-  console.log('dev: ', device)
+  // console.log('dev: ', device)
   if(device)  return device
 
   const newDevice = crypto.randomUUID();
   localStorage.setItem(key, newDevice)
-  console.log('new: ', newDevice)
+  // console.log('new: ', newDevice)
   return newDevice
 }
 
@@ -304,7 +304,7 @@ function downloadLink(blob, filename){
 // download req
 async function downloadRequest({user_id, format, selectedType, filename, size}){
   // prepare download box
-  document.getElementById('result-box').style.display = 'flex'
+  document.getEPlementById('result-box').style.display = 'flex'
   document.getElementById('result-filename').innerText = filename
   document.getElementById('result-filename-format').innerText = `.${format}`
   document.getElementById('result-size').innerText = `${size} MB`
@@ -324,7 +324,7 @@ async function downloadRequest({user_id, format, selectedType, filename, size}){
     
     if (fileres.ok) {
       blob = await fileres.blob()
-      console.log('Media arrived')
+      // console.log('Media arrived')
     }   
 
   }catch(e){
@@ -382,7 +382,7 @@ async function processRequest({format, url}){
     const data = await res.json();
     const limit = data.limit
     if(limit && limit.status){
-      console.log('\n\n\nLIMIT\n\n\n')
+      // console.log('\n\n\nLIMIT\n\n\n')
       setTimeout(() => {
         loading({limit})
         disableControllers(false)
@@ -410,7 +410,7 @@ async function processRequest({format, url}){
     
     // set time out to this block to keep them align with the loader ~500ms?
     setTimeout(()=>{
-      console.log('Proccess succeed')
+      // console.log('Proccess succeed')
       loading({status:true})
       disableControllers(false)
       disabledDownloader(false)
@@ -424,7 +424,7 @@ async function processRequest({format, url}){
 document.getElementById('process-btn').addEventListener('click', async () => {
   if (!currentVideoId) return;
 
-  console.log('process btn clicked')
+  // console.log('process btn clicked')
   disableControllers()
 
   const format = document.getElementById('format-select').value;

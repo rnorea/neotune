@@ -256,13 +256,7 @@
     <div class="footer-copy">© 2026 ROTH Noreasakpheak · Built in Phnom Penh - Camobodia</div>
   </footer>
 
-  <script>
-    const isDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-
-    const scriptElement = document.createElement('script');
-    const script = isDev ? 'script.js' : 'script.min.js';
-    scriptElement.src = `/static/${script}`;
-    document.body.appendChild(scriptElement);
+  <script src="/static/script.js">
   </script>
 </body>
 </html>
