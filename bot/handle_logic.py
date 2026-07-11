@@ -109,7 +109,7 @@ async def download_media(
     *, 
     media_type: str = 'audio',
     format_type: str = 'mp3',
-    delete_after: bool = False
+    delete_after: bool = True
 ):
     status_message = await update.message.reply_text("⏳ Processing your request...")
     

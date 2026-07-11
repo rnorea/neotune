@@ -17,10 +17,16 @@ from process_logic.rate_limit import is_rate_limited
 
 async def cleanup_folder(folder_path: str, delay: int = 300):
     try:
+        # 1. Wait first before checking anything
+        await asyncio.sleep(delay)
+        
+        # 2. Check if it exists right before trying to delete it
         if os.path.exists(folder_path):
-            await asyncio.sleep(delay)
             shutil.rmtree(folder_path)
             print("folder deleted")
+        else:
+            print("folder no longer exists, skipping", folder_path)
+            
     except FileNotFoundError:
         print("already deleted, skipping", folder_path)
     except Exception as e:
@@ -220,6 +226,7 @@ def run_sync_download(url_str: str,
     # test limit
     # return {'limit': {'status':True, '1':False, '15':True}}
     
+    '''
     # check if the media already downloaded
     unique_id = get_unique_id(url_str, format_type)
     # if there is this exact id in the list(dictionary)
@@ -236,7 +243,7 @@ def run_sync_download(url_str: str,
             # if not exists, remove from dict 
             # cuz remove_media() will not override the existing one
             remove_media(unique_id)
-    
+    '''
    
     
     print('\n\n===> Start run download <===\n')

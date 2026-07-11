@@ -304,7 +304,7 @@ function downloadLink(blob, filename){
 // download req
 async function downloadRequest({user_id, format, selectedType, filename, size}){
   // prepare download box
-  document.getEPlementById('result-box').style.display = 'flex'
+  document.getElementById('result-box').style.display = 'flex'
   document.getElementById('result-filename').innerText = filename
   document.getElementById('result-filename-format').innerText = `.${format}`
   document.getElementById('result-size').innerText = `${size} MB`

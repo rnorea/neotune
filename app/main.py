@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 from app.schemas import ProcessRequest, DownloadRequest, ProcessOut
 from bot.bot_main import ptb_app as bot_app
-from process_logic.logic import run_sync_download, get_file_path
+from process_logic.logic import run_sync_download, cleanup_folder, get_file_path
 
 
 load_dotenv()
@@ -189,7 +189,7 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
 
 
 @app.post('/api/download')
-def download_processed_file(payload: DownloadRequest):
+def download_processed_file(payload: DownloadRequest,  background_tasks: BackgroundTasks):
     now = time.strftime('%H:%M:%S')
     print(f'\n[{now}] ==> Frontend Download Request <==\n')
 
@@ -221,6 +221,12 @@ def download_processed_file(payload: DownloadRequest):
         print('---> file: ', filename)
         print('---> download file path: ', file_path)
         print('---> file found. sending ... ')
+
+        background_tasks.add_task(
+            cleanup_folder,
+            folder_path,
+            0
+        )
 
         return FileResponse(
             path=file_path, 
