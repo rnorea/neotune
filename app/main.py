@@ -17,7 +17,7 @@ from dotenv import load_dotenv
 from app.schemas import ProcessRequest, DownloadRequest, ProcessOut
 from bot.bot_main import ptb_app as bot_app
 from process_logic.logic import run_sync_download, cleanup_folder, get_file_path
-
+from process_logic.rate_limit import clear_req_log
 
 load_dotenv()
 SECRET_TOKEN = os.getenv('SECRET_TOKEN')
@@ -28,16 +28,18 @@ IS_DEV = ENV == "development"
 @contextlib.asynccontextmanager
 async def lifespan(app: FastAPI):
 
+    print("\n[system STARTING] ===> Starting the server")
+
     await bot_app.initialize()
     await bot_app.start()
     
-    print("\n==> FastAPI & Telegram Engine are fully synchronized!")
+    print("\n[system UP] ===> FastAPI & Telegram Engine are fully synchronized!")
     yield
 
     await bot_app.stop()
     await bot_app.shutdown()
 
-    print('\n==> Everything is shut down')
+    print('\n[system DOWN] ===> Everything is SHUT DOWN')
 
 
 app = FastAPI(
@@ -61,9 +63,24 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.get('/')
 def home_page():
-    print('\n==> Load Frontend')
+    now = time.strftime('%H:%M:%S')
+    print(f'\n[{now}] ===> Load Frontend\n')
     return FileResponse(os.path.join("static", "index.html"))
 
+@app.get('/ping')
+def ping():
+    now = time.strftime('%H:%M:%S')
+    print(f'\n[{now}] ===> Ping\n')
+    return {'status': 'awake'}
+
+@app.post('/clear/rate-limit')
+def clear_rate_limit():
+    # testing using curl
+    # curl -X POST http://127.0.0.1:8000/clear/rate-limit
+    clear_req_log()
+    now = time.strftime('%H:%M:%S')
+    print(f'\n[{now}] ===> Rate limit logs cleared\n')
+    return {'status':'started'}
 
 @app.post("/api/neotunebot")
 async def telegram_webhook(
@@ -85,9 +102,6 @@ async def telegram_webhook(
 
     update = Update.de_json(data, bot_app.bot)
     await bot_app.process_update(update) 
-
-    
-    
 
     return {"status": "ok"}
 

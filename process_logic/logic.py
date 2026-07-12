@@ -218,14 +218,17 @@ def run_sync_download(url_str: str,
     limit = is_rate_limited(identifier)
     is_limit = limit.get('limit', False)
     if is_limit and is_limit.get('status'):
-        print('\n\n===> Limit Reached <===\n')
-        print('is limit: ', is_limit)
+        print('\n\n(limit) ===> Limit Reached\n')
+        for i,j in is_limit.items():
+            print(f'(limit): {i}-{j}', )
         return limit
     # return limit
 
     # test limit
     # return {'limit': {'status':True, '1':False, '15':True}}
     
+    return
+
     '''
     # check if the media already downloaded
     unique_id = get_unique_id(url_str, format_type)
@@ -246,7 +249,7 @@ def run_sync_download(url_str: str,
     '''
    
     
-    print('\n\n===> Start run download <===\n')
+    print('\n\n(run synce) ===> Start run download\n')
 
     user_id = str(uuid.uuid4())
 
@@ -270,7 +273,7 @@ def run_sync_download(url_str: str,
         # return {'limit': True}
         
         with yt_dlp.YoutubeDL(opts) as ydl:
-            print('-----> Start yt dlp <-----\n')
+            print('\n(yt dlp) ===> Start yt dlp\n')
 
             info = ydl.extract_info(url_str, download=True)
             
@@ -333,9 +336,9 @@ def run_sync_download(url_str: str,
             }
             # print('\n\nReturn file path: ',return_obj['file_path'])
             save_log(return_obj)
-            add_media(unique_id, return_obj)
+            # add_media(unique_id, return_obj)
 
-            print('\n(ytlp) ===> yt dlp succeed')
+            print('\n(yt-dlp) ===> yt dlp succeed')
             return return_obj
         
     except Exception as e:

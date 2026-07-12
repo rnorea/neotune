@@ -70,7 +70,7 @@ def save_log(log):
     value_input_option='USER_ENTERED'
     )
 
-  print('\n===> log saved')
+  print('\n(sheet log) ===> log saved')
 
 
 # new_row = [[date, time, "=ROW()-1", 'web', 'video', 'mp4', 540, '3-4 years', 'https']]
