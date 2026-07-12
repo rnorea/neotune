@@ -29,6 +29,13 @@ async def delete_webhook():
 
 
 if __name__ == "__main__":
+    while True:
+        op = int(input('\n0.Delete\n1.ngrok\n2.real server\noption: '))
+        match op:
+            case 0: asyncio.run(delete_webhook())
+            case 1: asyncio.run(set_webhook(NGROK_URL))
+            case 2: asyncio.run(set_webhook(BACKEND_URL))
+            case _: print('Out of option\n')
     # asyncio.run(set_webhook(NGROK_URL))
     # asyncio.run(delete_webhook())
-    asyncio.run(set_webhook(BACKEND_URL))
+    # asyncio.run(set_webhook(BACKEND_URL))

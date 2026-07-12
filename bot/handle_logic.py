@@ -114,7 +114,7 @@ async def download_media(
     status_message = await update.message.reply_text("⏳ Processing your request...")
     
     try:
-        print(f'\n\n===> Start downloading {media_type} ({format_type})')
+        print(f'\n(bot handle logic) ===> Start downloading {media_type} ({format_type})')
         
         video_quality = None
         limit_length = None
