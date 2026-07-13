@@ -18,6 +18,7 @@ from app.schemas import ProcessRequest, DownloadRequest, ProcessOut
 from bot.bot_main import ptb_app as bot_app
 from process_logic.logic import run_sync_download, cleanup_folder, get_file_path
 from process_logic.rate_limit import clear_req_log
+from process_logic.duplicate_req import is_duplicate_req
 
 load_dotenv()
 SECRET_TOKEN = os.getenv('SECRET_TOKEN')
@@ -164,6 +165,22 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
     format_type = payload.format_type
 
     identifier = f"web:{request.client.host}-{x_device_id}"
+
+    if is_duplicate_req(identifier, format_type, url_str):
+        print('\n[Duplicate Request] Ignored\n')
+        return {
+                "user_id": '',
+                # 'title': f"{info['title']}.{format_type}",
+                'title': '', # just raw title
+                'size': '',
+                'limit': {
+                    'status': True, 
+                    '1': False, 
+                    '2':False,
+                    'duplicate':True
+                }
+            }
+    
     try:
         download_func = partial(
             run_sync_download, 

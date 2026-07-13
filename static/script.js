@@ -104,10 +104,16 @@ function loading({status=null, show=null, limit=null}){
   if(limit!==null){
     removeClass(container, 'success')
     container.classList.add('fail');
+    if(!limit.duplicate){
+      console.log('double')
+      let limitMinute = 1
+      if(limit['15']) limitMinute = 15
+      statusText.innerText = `You've reached limit.\n(${limitMinute}mn cooldown)`;
+      return
+    }
+    
+    statusText.innerText = `This media is sent once.\n(5mn cooldown)`;
 
-    let limitMinute = 1
-    if(limit['15']) limitMinute = 15
-    statusText.innerText = `You've reached limit.\n(${limitMinute}mn cooldown)`;
   }
 }
 
@@ -363,7 +369,7 @@ async function processRequest({format, url}){
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json',
-         'X-Device-ID': deviceId()
+        'X-Device-ID': deviceId()
       },
       body: JSON.stringify({ 
         'url': url, 

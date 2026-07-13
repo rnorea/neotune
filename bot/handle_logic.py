@@ -4,7 +4,9 @@ import shutil
 from functools import partial
 from telegram import Update
 from telegram.ext import ContextTypes
+
 from process_logic.logic import run_sync_download
+from process_logic.duplicate_req import is_duplicate_req
 
 
 # separate funcs, really similar codes
@@ -111,9 +113,19 @@ async def download_media(
     format_type: str = 'mp3',
     delete_after: bool = True
 ):
-    status_message = await update.message.reply_text("⏳ Processing your request...")
-    
+        
     try:
+        identifier = f"tg:{update.effective_user.id}"
+        if is_duplicate_req(identifier, format_type, url_str):
+            print('\n[Duplicate Request] Ignored\n')
+            # status_message = await update.message.reply_text(
+            #     "✅ URL is sent once already!\n"
+            #     "\nPlease wait 5mn to process that URL again 😊."
+            #     )
+            return
+        
+        status_message = await update.message.reply_text("⏳ Processing your request...")
+
         print(f'\n(bot handle logic) ===> Start downloading {media_type} ({format_type})')
         
         video_quality = None
@@ -121,7 +133,8 @@ async def download_media(
         if media_type=='video':
             video_quality = ['size', 'telegram']
             limit_length = 450 # below 8 minutes
-        identifier = f"tg:{update.effective_user.id}"
+       
+
         # run the synchronous download in a separate thread
         download_func = partial(
             run_sync_download, 

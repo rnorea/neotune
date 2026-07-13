@@ -7,7 +7,7 @@ from cachetools import TTLCache
 # How long to remember a request fingerprint before allowing it again.
 # Keep this short — it's meant to catch accidental duplicate submits
 # (double-clicks, client retries), not block legitimate repeat actions.
-DEDUPE_WINDOW_SECONDS = 20
+DEDUPE_WINDOW_SECONDS = 300
 
 dedupe_cache = TTLCache(maxsize=10_000, ttl=DEDUPE_WINDOW_SECONDS)
 _lock = threading.Lock()
@@ -34,6 +34,9 @@ def is_duplicate(fingerprint: str) -> bool:
         dedupe_cache[fingerprint] = time.time()
         return False
 
+def is_duplicate_req(identifier: str, format_type: str, url: str):
+    fingerprint = make_fingerprint(identifier, format_type, url)
+    return is_duplicate(fingerprint)
 
 def handle_request(identifier: str, format_type: str, url: str, action_fn, *args, **kwargs):
     """

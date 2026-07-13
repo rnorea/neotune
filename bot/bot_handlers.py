@@ -34,6 +34,7 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "I can download your favorite audio (MP3) and video (MP4) files.\n\n"
         "💡 Quick Tip: Just paste a link here and I'll send you the MP3, "
         "or type /help to see all download options!"
+        "\n\nNote that duplicate request (in 5mn) is not accept 😉."
     )
     await update.message.reply_text(text)
 
