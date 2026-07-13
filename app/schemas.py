@@ -16,6 +16,7 @@ class DownloadRequest(BaseModel):
     user_id: str
     media_type: Literal['audio','video' ]
     format_type: Literal[ 'mp3', 'mp4']
+    title: str
 
 class TelegramUpdate(BaseModel):
     update_id: int

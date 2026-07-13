@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 from app.schemas import ProcessRequest, DownloadRequest, ProcessOut
 from bot.bot_main import ptb_app as bot_app
-from process_logic.logic import run_sync_download, cleanup_folder, get_file_path
+from process_logic.logic import run_sync_download, construct_file_path, cleanup_folder, get_file_path
 from process_logic.rate_limit import clear_req_log
 from process_logic.duplicate_req import is_duplicate_req
 
@@ -227,11 +227,15 @@ def download_processed_file(payload: DownloadRequest,  background_tasks: Backgro
     user_id = payload.user_id
     media_type = payload.media_type
     format_type = payload.format_type
+    title = payload.title
 
     try:
         # should modify get_file_path to return folderpath, filename, file_path
         folder_path = os.path.expanduser(f"~/temp/{user_id}")
-        filename= [i for i in os.listdir(folder_path) if i!='cookies.txt'][0]
+        # filename= [i for i in os.listdir(folder_path) if i!='cookies.txt'][0]
+        # file_path = os.path.join(folder_path, filename)
+        # file_path = construct_file_path(user_id, )
+        filename = f'{title}.{format_type}'
         file_path = os.path.join(folder_path, filename)
 
         return_media_map = {

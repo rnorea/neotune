@@ -294,7 +294,7 @@ document.getElementById('format-select').addEventListener('change', updateBadge)
 
 
 // downloader temp link
-function downloadLink(blob, filename){
+function downloadLink(blob, title){
   const downloadUrl = window.URL.createObjectURL(blob);
 
   // downloder
@@ -308,7 +308,8 @@ function downloadLink(blob, filename){
   window.URL.revokeObjectURL(downloadUrl);
 }
 // download req
-async function downloadRequest({user_id, format, selectedType, filename, size}){
+async function downloadRequest({user_id, format, selectedType,title, size}){
+  const filename = title+'.'+format
   // prepare download box
   document.getElementById('result-box').style.display = 'flex'
   document.getElementById('result-filename').innerText = filename
@@ -325,7 +326,9 @@ async function downloadRequest({user_id, format, selectedType, filename, size}){
       body: JSON.stringify({ 
         'user_id': user_id, 
         'format_type': format,
-        'media_type': selectedType })
+        'media_type': selectedType,
+        'title': title
+      })
     });
     
     if (fileres.ok) {
@@ -399,14 +402,14 @@ async function processRequest({format, url}){
     }
 
     const user_id = data['user_id']
-    const filename = data['title']
+    const title = data['title']
     const size = data['size']
 
     const result = {
       user_id, 
       format,
       selectedType, 
-      filename, 
+      title, 
       size
     }
 

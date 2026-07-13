@@ -165,7 +165,7 @@ def get_out_opt(media_type: str, format_type: str,
         "sleep_interval": 3,
         "max_sleep_interval": 8,
         "sleep_interval_requests": 1,
-        'cookiefile': cookie_path,
+        # 'cookiefile': cookie_path,
         'nocheckcertificate': False,
         'outtmpl': out_path,
         'match_filter': limit_duration_s(limit_length),
@@ -293,7 +293,9 @@ def run_sync_download(url_str: str,
             filename = ydl.prepare_filename(info)
             title = info['title']
             file_path = construct_file_path(user_id, title, format_type) 
-            
+            # file_path = ydl.prepare_filename(info)
+            # file_path = info.get('requested_downloads', [{}])[0].get('filepath') or ydl.prepare_filename(info)
+
             bytes_on_disk = os.path.getsize(file_path)
             mb_on_disk = bytes_to_mb(bytes_on_disk)
             
@@ -343,8 +345,8 @@ def run_sync_download(url_str: str,
         
     except Exception as e:
         print('\n\n(run sync) =====>> yt dlp block caught an internal error:')
-        print(f"Error Type: {type(e).__name__}")
-        print(f"Error Message: {e}")
+        print(f"(run sync) Error Type: {type(e).__name__}")
+        print(f"(run sync) Error Message: {e}")
         return {}
         
 
