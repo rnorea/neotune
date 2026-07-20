@@ -7,12 +7,14 @@ import time
 import asyncio
 # import asyncio
 # from existing_media import existing_media
-from config import DELAY_BEFORE_DELETE, LIMIT_AUDIO_DURATION, LIMIT_VIDEO_DURATION
+from config import DELAY_BEFORE_DELETE, MAX_CONCURRENT_DOWNLOADS, LIMIT_AUDIO_DURATION, LIMIT_VIDEO_DURATION
 from database.sheet_log import save_log
 from process_logic.url_pattern import get_unique_id
 from process_logic.existing_media import add_media, remove_media, has_media, get_media
 # from existing_media import add_media, remove_media, has_media, get_media
 from process_logic.rate_limit import is_rate_limited
+
+
 
 
 async def cleanup_folder(folder_path: str, delay: int = 300):
@@ -93,9 +95,9 @@ def get_file_path(user_id):
     print('\n\n====> file path',file_path)
     return file_path
 
-def construct_file_path(user_id, title, format_type):
+def construct_file_path(user_id, format_type):
     folder_path = os.path.expanduser(f"~/temp/{user_id}")
-    file_name = title + f".{format_type}"
+    file_name = f"m-{user_id}.{format_type}"
     file_path = os.path.join(folder_path, file_name)
     return  file_path
 
@@ -145,11 +147,22 @@ def get_out_opt(media_type: str, format_type: str,
         original_cookie_path = '../cookies.txt'
     shutil.copy2(original_cookie_path, cookie_path)
 
+    # for playlist download, lower rick of being flagged
+    limit_interval_opt = {
+        "socket_timeout": 30, #
+        # "ratelimit": 5000000,
+        # "sleep_interval": 3,
+        # "max_sleep_interval": 8,
+        # "sleep_interval_requests": 1,
+    }
+
     # options default
     d_opts = {
         "http_headers": {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         },
+        **limit_interval_opt,
+
         # 'extractor_args': {
         #     'youtube': {
         #         'player_client': ['web_safari']
@@ -161,17 +174,15 @@ def get_out_opt(media_type: str, format_type: str,
         # 'replace_in_metadata': {
         #     'title': {'"': "'"},
         # },
-        "ratelimit": 2000000,
-        "sleep_interval": 3,
-        "max_sleep_interval": 8,
-        "sleep_interval_requests": 1,
-        # 'cookiefile': cookie_path,
+
+        'cookiefile': cookie_path,
         'nocheckcertificate': False,
         'outtmpl': out_path,
         'match_filter': limit_duration_s(limit_length),
         'noplaylist': no_playlist,
         "ignoreerrors": False,
         "quiet": True,
+        'cachedir': os.path.join(out_folder, '.cache')
     }
     
     # options
@@ -204,6 +215,13 @@ def get_out_opt(media_type: str, format_type: str,
     }
     
     return opts[media_type][format_type]
+# 
+# def run_sync_download(*args, **kwargs):
+#     print(f"START {kwargs.get('identifier')} {time.time()}")
+#     time.sleep(5)
+#     print(f"END {kwargs.get('identifier')} {time.time()}")
+#     return {}
+
 
 def run_sync_download(url_str: str,          
                       media_type: str,  
@@ -215,6 +233,7 @@ def run_sync_download(url_str: str,
                       identifier = ''):
 
     
+    '''
     limit = is_rate_limited(identifier)
     is_limit = limit.get('limit', False)
     if is_limit and is_limit.get('status'):
@@ -222,6 +241,7 @@ def run_sync_download(url_str: str,
         for i,j in is_limit.items():
             print(f'(limit): {i}-{j}', )
         return limit
+    '''
     # return limit
 
     # test limit
@@ -256,7 +276,9 @@ def run_sync_download(url_str: str,
     download_dir = os.path.expanduser(f"~/temp/{user_id}")
     os.makedirs(download_dir, exist_ok=True)
 
-    out_path = os.path.join(download_dir, f'%(title)s.%(ext)s')
+    # out_path = os.path.join(download_dir, f'%(title)s.%(ext)s')
+    out_path = os.path.join(download_dir, f'm-{user_id}.%(ext)s')
+
     
     
     opts = get_out_opt(
@@ -292,7 +314,7 @@ def run_sync_download(url_str: str,
 
             filename = ydl.prepare_filename(info)
             title = info['title']
-            file_path = construct_file_path(user_id, title, format_type) 
+            file_path = construct_file_path(user_id, format_type) 
             # file_path = ydl.prepare_filename(info)
             # file_path = info.get('requested_downloads', [{}])[0].get('filepath') or ydl.prepare_filename(info)
 

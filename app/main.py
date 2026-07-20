@@ -16,9 +16,11 @@ from dotenv import load_dotenv
 
 from app.schemas import ProcessRequest, DownloadRequest, ProcessOut
 from bot.bot_main import ptb_app as bot_app
+from process_logic.url_pattern import extract_video_id
 from process_logic.logic import run_sync_download, construct_file_path, cleanup_folder, get_file_path
-from process_logic.rate_limit import clear_req_log
+from process_logic.rate_limit import clear_req_log, is_rate_limited
 from process_logic.duplicate_req import is_duplicate_req
+from config import MAX_CONCURRENT_DOWNLOADS, DOWNLOAD_TIMEOUT
 
 load_dotenv()
 SECRET_TOKEN = os.getenv('SECRET_TOKEN')
@@ -33,9 +35,24 @@ async def lifespan(app: FastAPI):
 
     await bot_app.initialize()
     await bot_app.start()
-    
+
+    app.state.background_tasks = set()
+    app.state.last_download_platform = None
+
+    semaphore = asyncio.Semaphore(MAX_CONCURRENT_DOWNLOADS)
+    yt_semaphore = asyncio.Semaphore(1)
+    app.state.download_semaphore = semaphore
+    app.state.yt_semaphore = yt_semaphore
+
+    bot_app.bot_data["download_semaphore"] = semaphore
+    bot_app.bot_data["yt_semaphore"] = yt_semaphore
+
     print("\n[system UP] ===> FastAPI & Telegram Engine are fully synchronized!")
     yield
+    
+    for task in app.state.background_tasks:
+        task.cancel()
+    await asyncio.gather(*app.state.background_tasks, return_exceptions=True)
 
     await bot_app.stop()
     await bot_app.shutdown()
@@ -96,14 +113,22 @@ async def telegram_webhook(
     try:
         data = await request.json()
     except Exception:
+        print('\n==> Invalid JSON')
         raise HTTPException(status_code=400, detail="Invalid JSON")
     
     now = time.strftime('%H:%M:%S')
-    print(f'\n[{now}] ==> Telegram Request <==\n')
+    print(f'\n[{now}] ==> Telegram Request <==\n') 
 
     update = Update.de_json(data, bot_app.bot)
-    await bot_app.process_update(update) 
 
+    task = asyncio.create_task(bot_app.process_update(update))
+    request.app.state.background_tasks.add(task)
+    task.add_done_callback(request.app.state.background_tasks.discard)
+
+
+    # await bot_app.process_update(update) 
+    # asyncio.create_task(bot_app.process_update, update)
+    print('\n[Telegram req] ==> return status ok\n')
     return {"status": "ok"}
 
 # @app.post('/api/v1/download')
@@ -165,6 +190,24 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
     format_type = payload.format_type
 
     identifier = f"web:{request.client.host}-{x_device_id}"
+    
+    limit = is_rate_limited(identifier)
+    is_limit = limit.get('limit', False)
+    if is_limit and is_limit.get('status'):
+        print('\n\n(limit) ===> Limit Reached\n')
+        for i,j in is_limit.items():
+            print(f'(limit): {i}-{j}', )
+        # return limit
+        return {
+                "user_id": '',
+                # 'title': f"{info['title']}.{format_type}",
+                'title': '', # just raw title
+                'size': '',
+                'limit': {
+                    'duplicate':False,
+                    **limit
+                }
+            }
 
     if is_duplicate_req(identifier, format_type, url_str):
         print('\n[Duplicate Request] Ignored\n')
@@ -176,7 +219,7 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
                 'limit': {
                     'status': True, 
                     '1': False, 
-                    '2':False,
+                    '15':False,
                     'duplicate':True
                 }
             }
@@ -190,7 +233,58 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
             background_tasks,
             identifier= identifier
         )
-        info = await asyncio.to_thread(download_func)
+
+        '''
+        # only download semaphore
+        async with request.app.state.download_semaphore:
+            try:
+                info = await asyncio.wait_for(
+                    asyncio.to_thread(download_func),
+                    timeout=DOWNLOAD_TIMEOUT
+                )
+            except asyncio.TimeoutError:
+                print('\n[FastAPI /process] Download timed out')
+                raise HTTPException(408, "Download timed out")
+            except Exception as e:
+                print('\n[FastAPI /process] Download failed: ', e)
+                raise HTTPException(500, f"Download failed: {e}")
+        '''
+
+        # '''
+        last_download_platform = request.app.state.last_download_platform
+        current_download_platform = extract_video_id(url_str)['platform']
+        is_same_platform = current_download_platform == last_download_platform
+        is_youtube = current_download_platform == 'youtube'
+
+        request.app.state.last_download_platform = current_download_platform        
+        async with request.app.state.download_semaphore:
+            try:
+                if is_same_platform:
+                    print('\n[/process] --> Same platform')
+                    await asyncio.sleep(1)
+                if is_youtube:
+                    print('\n[/process] --> Youtube')
+                    async with request.app.state.yt_semaphore:
+                        await asyncio.sleep(1)
+                        info = await asyncio.wait_for(
+                            asyncio.to_thread(download_func),
+                            timeout=DOWNLOAD_TIMEOUT
+                        )
+                else:
+                    info = await asyncio.wait_for(
+                        asyncio.to_thread(download_func),
+                        timeout=DOWNLOAD_TIMEOUT
+                    )
+            except asyncio.TimeoutError:
+                print('\n[FastAPI /process] Download timed out')
+                raise HTTPException(408, "Download timed out")
+            except Exception as e:
+                print('\n[FastAPI /process] Download failed: ', e)
+                raise HTTPException(500, f"Download failed: {e}")
+        # '''
+        
+        
+        '''
         limit = info.get('limit', False)
         if limit:
             # limit_text = '15 minutes' if limit.get('15') else '1 minute'
@@ -201,6 +295,7 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
                 'size': '',
                 'limit': limit
             }
+        ''' 
 
         abs_path = os.path.abspath(info['file_path'])
         print('\n---> file processed')
@@ -235,7 +330,7 @@ def download_processed_file(payload: DownloadRequest,  background_tasks: Backgro
         # filename= [i for i in os.listdir(folder_path) if i!='cookies.txt'][0]
         # file_path = os.path.join(folder_path, filename)
         # file_path = construct_file_path(user_id, )
-        filename = f'{title}.{format_type}'
+        filename = f'm-{user_id}.{format_type}'
         file_path = os.path.join(folder_path, filename)
 
         return_media_map = {
@@ -263,6 +358,7 @@ def download_processed_file(payload: DownloadRequest,  background_tasks: Backgro
             0
         )
 
+        print('\n[/download] ==> File Response')
         return FileResponse(
             path=file_path, 
             media_type= return_media_map[media_type][format_type],

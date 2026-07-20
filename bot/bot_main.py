@@ -6,7 +6,7 @@ import bot.bot_handlers as b
 load_dotenv()
 BOT_TOKEN = os.getenv('BOT_TOKEN')
 
-ptb_app = Application.builder().token(BOT_TOKEN).build()
+ptb_app = Application.builder().concurrent_updates(True).token(BOT_TOKEN).build()
 
 ptb_app.add_handler(CommandHandler("start", b.start_command))
 ptb_app.add_handler(CommandHandler("help", b.help_command))

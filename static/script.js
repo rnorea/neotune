@@ -14,6 +14,7 @@ const deviceId = ()=>{
 
 let selectedType = 'audio';
 let currentVideoId = null;
+let currentVideoSource = null
 
 
 function updateBadge() {
@@ -205,48 +206,90 @@ function updateIframe(embedUrl){
       iframe.src = embedUrl; // ✅ single assignment, no double-load
     } 
     iframe_text.innerText = '';
-    disableControllers(false)
+    // disableControllers(false)
     
 
   } catch(err) {
     iframe_text.innerText = 'YouTube preview failed';
-    disableControllers()
+    // disableControllers()
 
     console.warn('YouTube load failed:', err);
   }
 }
 
+function getUrlSource(url) {
+  let hostname;
+  try {
+    hostname = new URL(url).hostname.toLowerCase();
+  } catch (e) {
+    return "invalid";
+  }
+
+  if (hostname.startsWith("www.")) {
+    hostname = hostname.slice(4);
+  }
+
+  const domainMap = {
+    "youtube.com": "youtube",
+    "youtu.be": "youtube",
+    "m.youtube.com": "youtube",
+    "music.youtube.com": "youtube",
+    "tiktok.com": "tiktok",
+    "instagram.com": "instagram",
+    "facebook.com": "facebook",
+    "fb.watch": "facebook",
+    "twitter.com": "twitter",
+    "x.com": "twitter",
+  };
+
+  for (const [domain, source] of Object.entries(domainMap)) {
+    if (hostname === domain || hostname.endsWith("." + domain)) {
+      return source;
+    }
+  }
+
+  return "other";
+}
 function handleUrlInput(element){
 
   const url = element.value.trim();
-  if (!url) return
+  if (!url){
+    disableControllers()
+    currentVideoSource = null
+    currentVideoId = null
+    return
+  }
+  disableControllers(false)
+  currentVideoSource = getUrlSource(url)
+  if(currentVideoSource==='youtube'){
+    const mediaInfo = parseYouTubeUrl(url);
+    const t = document.getElementById('iframe-placeholder-text')  
 
-  const mediaInfo = parseYouTubeUrl(url);
-  const t = document.getElementById('iframe-placeholder-text')  
+    if (!mediaInfo) {
+      t.innerText = 'Invalid URL'
+      t.style.backgroundColor = 'rgba(255, 255, 255, 0.7)'
+      t.style.color = 'var(--sage-dark)'
+      setTimeout(() => {
+        if(currentVideoId){
+          t.innerText = ''
+          t.style.backgroundColor = 'transparent'
+        }else{
+          t.innerText = 'No Video'
+          t.style.backgroundColor = 'var(--bg-blue-dim)'
+        }
+      }, 3000);
+      return;
+    }
+    const {embedUrl, targetVideoId} = get_embeded_url(mediaInfo)
 
-  if (!mediaInfo) {
-    t.innerText = 'Invalid URL'
-    t.style.backgroundColor = 'rgba(255, 255, 255, 0.7)'
-    t.style.color = 'var(--sage-dark)'
-    setTimeout(() => {
-      if(currentVideoId){
-        t.innerText = ''
-        t.style.backgroundColor = 'transparent'
-      }else{
-        t.innerText = 'No Video'
-        t.style.backgroundColor = 'var(--bg-blue-dim)'
-      }
-    }, 3000);
-    return;
+    updateIframe(embedUrl)
+
+    
+    t.style.backgroundColor = 'rgba(51, 51, 51, 0)'
+    currentVideoId = targetVideoId; 
   }
   
-  const {embedUrl, targetVideoId} = get_embeded_url(mediaInfo)
-
-  updateIframe(embedUrl)
-
   
-  t.style.backgroundColor = 'rgba(51, 51, 51, 0)'
-  currentVideoId = targetVideoId; 
 }
 
 // user input
@@ -294,7 +337,7 @@ document.getElementById('format-select').addEventListener('change', updateBadge)
 
 
 // downloader temp link
-function downloadLink(blob, title){
+function downloadLink(blob, filename){
   const downloadUrl = window.URL.createObjectURL(blob);
 
   // downloder
@@ -309,7 +352,7 @@ function downloadLink(blob, title){
 }
 // download req
 async function downloadRequest({user_id, format, selectedType,title, size}){
-  const filename = title+'.'+format
+  const filename = title.slice(0,150)+'.'+format
   // prepare download box
   document.getElementById('result-box').style.display = 'flex'
   document.getElementById('result-filename').innerText = filename
@@ -431,7 +474,8 @@ async function processRequest({format, url}){
   }
 }
 document.getElementById('process-btn').addEventListener('click', async () => {
-  if (!currentVideoId) return;
+  if (!currentVideoSource) return;
+  if (currentVideoSource === 'youtube' &&!currentVideoId) return
 
   // console.log('process btn clicked')
   disableControllers()
@@ -441,8 +485,9 @@ document.getElementById('process-btn').addEventListener('click', async () => {
 
   loading({show:true})
 
-  processRequest({format, url})
+  await processRequest({format, url})
 
+  disableControllers(false)
 
 
 });

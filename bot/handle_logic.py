@@ -4,9 +4,14 @@ import shutil
 from functools import partial
 from telegram import Update
 from telegram.ext import ContextTypes
+from dotenv import load_dotenv
 
 from process_logic.logic import run_sync_download
 from process_logic.duplicate_req import is_duplicate_req
+
+load_dotenv()
+RESPONSE_ON_DUPLICATE_REQ = os.getenv('RESPONSE_ON_DUPLICATE_REQ', False)
+
 
 
 # separate funcs, really similar codes
@@ -75,6 +80,10 @@ async def download_mp4(url_str, update: Update, context: ContextTypes.DEFAULT_TY
             video_quality=video_quality
         )
         info = await asyncio.to_thread(download_func)
+        # info = await run_sync_download(  #     url_str,                   
+        # #     media_type, 
+        # #     format_type,
+        # #     video_quality=video_quality)
 
         file_path = info['file_path']
         folder_path = os.path.expanduser(f"~/temp/{info['user_id']}")
@@ -116,12 +125,12 @@ async def download_media(
         
     try:
         identifier = f"tg:{update.effective_user.id}"
-        if is_duplicate_req(identifier, format_type, url_str):
+        if RESPONSE_ON_DUPLICATE_REQ and is_duplicate_req(identifier, format_type, url_str):
             print('\n[Duplicate Request] Ignored\n')
-            # status_message = await update.message.reply_text(
-            #     "✅ URL is sent once already!\n"
-            #     "\nPlease wait 5mn to process that URL again 😊."
-            #     )
+            status_message = await update.message.reply_text(
+                "✅ URL is sent once already!\n"
+                "\nPlease wait 5mn to process that URL again 😊."
+                )
             return
         
         status_message = await update.message.reply_text("⏳ Processing your request...")
@@ -145,6 +154,10 @@ async def download_media(
             identifier= identifier
             # limit_length= limit_length
         )
+        '''
+        async with context.bot_data["download_semaphore"]:
+            info = await asyncio.to_thread(download_func)
+        '''
         info = await asyncio.to_thread(download_func)
 
         limit = info.get('limit', False)
@@ -160,7 +173,8 @@ async def download_media(
         # file_path = info['file_path']
         title = info.get('title', 'Processed Media')
         folder_path = os.path.expanduser(f"~/temp/{info['user_id']}")
-        filename= [i for i in os.listdir(folder_path) if i!='cookies.txt'][0]
+        # filename= [i for i in os.listdir(folder_path) if i!='cookies.txt' and 'cache' not in i][0]
+        filename = f"m-{info.get('user_id')}.{format_type}"
         file_path = os.path.join(folder_path, filename)
 
         # print('\nsize: ', info['size_on_disk'])
@@ -174,12 +188,16 @@ async def download_media(
                 match f'{media_type}-{format_type}':
                     case 'audio-mp3' | 'audio-wav' | 'audio-m4a':
                         await update.message.reply_audio(
+                            write_timeout=120,
+                            read_timeout=120,
                             audio=media_file, 
                             title=f"{title}.{format_type}",
                             caption=f"Here is your processed audio!"
                         )
                     case 'video-mp4' | 'video-mkv':
                         await update.message.reply_video(
+                            write_timeout=120,
+                            read_timeout=120,
                             video=media_file, 
                             caption="Here is your processed video!",
                             supports_streaming=True  
@@ -191,10 +209,10 @@ async def download_media(
                             caption=f"Uploaded {title}.{format_type} as a generic file."
                         )
                 print('--> file sent')
-
+            await status_message.edit_text("😊This same URL will be accepted again in 5minutes.")
             if delete_after:
                 shutil.rmtree(folder_path)
-                print('--> file deleted')
+                print('--> file deleted\n')
         else:
             print('--> file not found')
             await status_message.edit_text("❌ Error: Processed file could not be found.")

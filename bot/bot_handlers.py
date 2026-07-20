@@ -1,6 +1,10 @@
 from telegram import Update
 from telegram.ext import ContextTypes
+from process_logic.url_pattern import extract_video_id
 from bot.handle_logic import download_mp3, download_mp4, download_media
+import asyncio
+from config import DOWNLOAD_TIMEOUT
+
 
 # download funcs
 async def mp3_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -24,8 +28,30 @@ async def mp4_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def raw_url(update: Update, context: ContextTypes.DEFAULT_TYPE):
     url_str = update.message.text
+    url_str = url_str.strip()
 
-    await download_media(url_str, update, context)
+    previous_platform = context.bot_data.get('previous_platform', None)
+    current_platform = extract_video_id(url_str)['platform']
+    download_sema = context.bot_data.get('download_semaphore', None)
+    yt_sema = context.bot_data.get('yt_semaphore', None)
+    is_same_platform = previous_platform == current_platform
+
+    context.bot_data['previous_platform'] = current_platform
+    if is_same_platform:
+        print('[bot] --> Wating, same platform req')
+        await asyncio.sleep(1)
+    async with download_sema:
+        if current_platform == 'youtube':
+            async with yt_sema:
+                await asyncio.sleep(1)
+                await asyncio.wait_for(
+                    download_media(url_str, update, context),
+                    timeout=DOWNLOAD_TIMEOUT
+                )
+        else:
+            await download_media(url_str, update, context,
+                media_type='video', format_type='mp4')
+
 
 # text funcs, non download funcs
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
