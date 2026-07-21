@@ -141,7 +141,7 @@ def get_out_opt(media_type: str, format_type: str,
 
     # cookies
     original_cookie_path = '/etc/secrets/cookies.txt' 
-    cookie_path = os.path.join(out_folder, 'cookies.txt')
+    cookie_path = os.path.join(out_folder, 'fake_cookies.txt')
 
     if not os.path.exists(original_cookie_path):
         original_cookie_path = '../cookies.txt'
@@ -221,7 +221,11 @@ def get_out_opt(media_type: str, format_type: str,
 #     time.sleep(5)
 #     print(f"END {kwargs.get('identifier')} {time.time()}")
 #     return {}
-
+def get_title(info):
+    display_title = (
+        info.get("description", "")[:80]
+        or f"{info.get('extractor_key')} {info.get('id')}"
+    )
 
 def run_sync_download(url_str: str,          
                       media_type: str,  
@@ -298,29 +302,30 @@ def run_sync_download(url_str: str,
             print('\n(yt dlp) ===> Start yt dlp\n')
 
             info = ydl.extract_info(url_str, download=True)
-            
-            duration = info['duration']
+
+            for i,j in info.items():
+                if i in ["description", 'title', 'fulltitle', 'untitled']:
+                    print(i,': ',  j)
+            duration = info.get('duration', '--duration-not-found--')
             resolution = info.get('resolution', '--none--')
             fps = info.get('fps', '--none--')
-            original_ext = info['ext']
-            platform = info.get('extractor_key').lower()
-            url_id = info['id']
+            original_ext = info.get('ext', '--ext-not-found--')
+            platform = info.get('extractor_key', '--platform-not-found--').lower()
+            url_id = info.get('id', '--id-not-found--')
 
             raw_categories = info.get('categories', [])
             categories = ' ,'.join(raw_categories)
 
-            size_b = info.get('filesize') or info.get('filesize_approx')
+            size_b = info.get('filesize') or info.get('filesize_approx') or 0
             size = bytes_to_mb(size_b)
 
             filename = ydl.prepare_filename(info)
-            title = info['title']
+            title = info.get('title', 'media_title')
             file_path = construct_file_path(user_id, format_type) 
-            # file_path = ydl.prepare_filename(info)
-            # file_path = info.get('requested_downloads', [{}])[0].get('filepath') or ydl.prepare_filename(info)
 
-            bytes_on_disk = os.path.getsize(file_path)
+            bytes_on_disk = os.path.getsize(file_path) or 0
             mb_on_disk = bytes_to_mb(bytes_on_disk)
-            
+
             return_info = {
                 'duration': duration,
                 'title': title,

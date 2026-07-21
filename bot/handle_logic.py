@@ -10,7 +10,7 @@ from process_logic.logic import run_sync_download
 from process_logic.duplicate_req import is_duplicate_req
 
 load_dotenv()
-RESPONSE_ON_DUPLICATE_REQ = os.getenv('RESPONSE_ON_DUPLICATE_REQ', False)
+RESPONSE_ON_DUPLICATE_REQ = os.getenv('RESPONSE_ON_DUPLICATE_REQ', True)
 
 
 

@@ -2,6 +2,7 @@ from telegram.ext import Application, CommandHandler, filters, MessageHandler
 import os
 from dotenv import load_dotenv
 import bot.bot_handlers as b
+from telegram.request import HTTPXRequest
 
 load_dotenv()
 BOT_TOKEN = os.getenv('BOT_TOKEN')

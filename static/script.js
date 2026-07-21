@@ -202,6 +202,9 @@ function updateIframe(embedUrl){
 //     iframe.src = 'about:blank';
 // 
 //     iframe.src = embedUrl;
+    if(embedUrl === 'clear'){
+      iframe.src = ''
+    }
     if (iframe.src !== embedUrl) {
       iframe.src = embedUrl; // ✅ single assignment, no double-load
     } 
@@ -352,7 +355,9 @@ function downloadLink(blob, filename){
 }
 // download req
 async function downloadRequest({user_id, format, selectedType,title, size}){
-  const filename = title.slice(0,150)+'.'+format
+  // const filename = title.slice(0,150)+'.'+format
+    const filename = title.slice(0,150)
+
   // prepare download box
   document.getElementById('result-box').style.display = 'flex'
   document.getElementById('result-filename').innerText = filename

@@ -38,6 +38,7 @@ async def lifespan(app: FastAPI):
 
     app.state.background_tasks = set()
     app.state.last_download_platform = None
+    app.state.first_req = True
 
     semaphore = asyncio.Semaphore(MAX_CONCURRENT_DOWNLOADS)
     yt_semaphore = asyncio.Semaphore(1)
@@ -117,7 +118,7 @@ async def telegram_webhook(
         raise HTTPException(status_code=400, detail="Invalid JSON")
     
     now = time.strftime('%H:%M:%S')
-    print(f'\n[{now}] ==> Telegram Request <==\n') 
+    print(f'\n[{now}] ==> Telegram Request <==') 
 
     update = Update.de_json(data, bot_app.bot)
 
@@ -125,57 +126,11 @@ async def telegram_webhook(
     request.app.state.background_tasks.add(task)
     task.add_done_callback(request.app.state.background_tasks.discard)
 
-
     # await bot_app.process_update(update) 
     # asyncio.create_task(bot_app.process_update, update)
-    print('\n[Telegram req] ==> return status ok\n')
+    print('[Telegram req] ==> return status ok\n')
     return {"status": "ok"}
 
-# @app.post('/api/v1/download')
-# async def download(payload: ProcessRequest, 
-#                    background_tasks: BackgroundTasks):
-#     url_str = str(payload.url)
-#     media_type = payload.media_type
-#     format_type = payload.format_type
-#     
-#     user_id = uuid.uuid4()
-#     
-#     download_dir = os.path.expanduser(f"~/temp/{user_id}")
-#     out_path = os.path.join(download_dir, f'%(title)s.%(ext)s')
-# 
-#     original_cookie_path = '/etc/secrets/cookies.txt' #for render server
-#     writable_cookie_path = os.path.join(download_dir, 'cookies.txt')
-# 
-#     os.makedirs(download_dir, exist_ok=True)
-#     
-#     if os.path.exists(original_cookie_path):
-#         shutil.copy2(original_cookie_path, writable_cookie_path)
-#         print("Cookies successfully copied to writable directory.")
-#     else:
-#         print("⚠️ Warning: /etc/secrets/cookies.txt not found!")
-# 
-#     try:
-#         file_path, raw_title = await asyncio.to_thread(
-#             run_sync_download, 
-#             url_str, 
-#             out_path, 
-#             format_type,
-#             download_dir,
-#             background_tasks
-#         )
-#         
-#         print('file downloaded')
-#         print("absolute path:", os.path.abspath(file_path))
-#         print("filename", raw_title)
-# 
-#         return FileResponse(
-#             path=file_path, 
-#             media_type=f"{media_type}/{'mpeg' if format_type == 'mp3' else format_type}", 
-#             filename=f"{raw_title}.{format_type}"
-#         )
-#         
-#     except Exception as e:
-#         raise HTTPException(status_code=400, detail=f"{media_type.title()} processing failed: {str(e)}")
 
 @app.post('/api/process', response_model=ProcessOut, status_code=201)
 async def process(request: Request, payload: ProcessRequest, background_tasks: BackgroundTasks, x_device_id: str | None = Header(None)):
@@ -317,7 +272,7 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
 @app.post('/api/download')
 def download_processed_file(payload: DownloadRequest,  background_tasks: BackgroundTasks):
     now = time.strftime('%H:%M:%S')
-    print(f'\n[{now}] ==> Frontend Download Request <==\n')
+    print(f'\n[{now}] ==> Frontend Download Request\n')
 
     user_id = payload.user_id
     media_type = payload.media_type
@@ -327,9 +282,7 @@ def download_processed_file(payload: DownloadRequest,  background_tasks: Backgro
     try:
         # should modify get_file_path to return folderpath, filename, file_path
         folder_path = os.path.expanduser(f"~/temp/{user_id}")
-        # filename= [i for i in os.listdir(folder_path) if i!='cookies.txt'][0]
-        # file_path = os.path.join(folder_path, filename)
-        # file_path = construct_file_path(user_id, )
+
         filename = f'm-{user_id}.{format_type}'
         file_path = os.path.join(folder_path, filename)
 
@@ -358,7 +311,7 @@ def download_processed_file(payload: DownloadRequest,  background_tasks: Backgro
             0
         )
 
-        print('\n[/download] ==> File Response')
+        print(f'\n[{now}](/download) ==> File Response')
         return FileResponse(
             path=file_path, 
             media_type= return_media_map[media_type][format_type],
