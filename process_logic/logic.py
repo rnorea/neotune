@@ -25,9 +25,9 @@ async def cleanup_folder(folder_path: str, delay: int = 300):
         # 2. Check if it exists right before trying to delete it
         if os.path.exists(folder_path):
             shutil.rmtree(folder_path)
-            print("folder deleted")
+            print("\n--> folder deleted: ", folder_path)
         else:
-            print("folder no longer exists, skipping", folder_path)
+            print("\n--> folder no longer exists, skipping", folder_path)
             
     except FileNotFoundError:
         print("already deleted, skipping", folder_path)
@@ -236,7 +236,8 @@ def run_sync_download(url_str: str,
                       video_quality: list = None,
                       identifier = ''):
 
-    
+    now = time.strftime('%H:%M:%S')
+   
     '''
     limit = is_rate_limited(identifier)
     is_limit = limit.get('limit', False)
@@ -273,7 +274,7 @@ def run_sync_download(url_str: str,
     '''
    
     
-    print('\n\n(run synce) ===> Start run download\n')
+    print(f'\n\n[{now}](run synce) ===> Start run download\n')
 
     user_id = str(uuid.uuid4())
 
@@ -303,9 +304,9 @@ def run_sync_download(url_str: str,
 
             info = ydl.extract_info(url_str, download=True)
 
-            for i,j in info.items():
-                if i in ["description", 'title', 'fulltitle', 'untitled']:
-                    print(i,': ',  j)
+            # for i,j in info.items():
+            #     if i in ["description", 'title', 'fulltitle', 'untitled']:
+            #         print(i,': ',  j)
             duration = info.get('duration', '--duration-not-found--')
             resolution = info.get('resolution', '--none--')
             fps = info.get('fps', '--none--')

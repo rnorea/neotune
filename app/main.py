@@ -232,10 +232,12 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
                     )
             except asyncio.TimeoutError:
                 print('\n[FastAPI /process] Download timed out')
-                raise HTTPException(408, "Download timed out")
+                raise HTTPException(status_code=408, 
+                                    detail="Download timed out")
             except Exception as e:
                 print('\n[FastAPI /process] Download failed: ', e)
-                raise HTTPException(500, f"Download failed: {e}")
+                raise HTTPException(status_code=500, 
+                                    detail=f"Download failed: {e}")
         # '''
         
         
