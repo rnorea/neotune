@@ -1,3 +1,1 @@
-logic.py
--change run_sync ytdlp download=False (should be True)
--print media id
+reorganize new config file

@@ -1,5 +1,5 @@
 import asyncio
-from config import MAX_CONCURRENT_DOWNLOADS
+from config import MAX_CONCURRENT_DOWNLOADS, MAX_YT_CONCURRENT_DOWNLOADS
 
 yt_semaphore = None
 download_semaphore = None
