@@ -1,4 +1,6 @@
 import yt_dlp
+from pathlib import Path
+from process_logic.youtube import is_youtube, youtube_options, check_access, YouTubeUnavailable
 import shutil
 from fastapi import BackgroundTasks
 import os
@@ -108,7 +110,7 @@ def construct_unique_id(info, format_type):
 def get_out_opt(media_type: str, format_type: str, 
                 out_folder: str, out_path: str,
                 *, 
-                no_playlist = True, 
+                no_playlist=True, youtube=False,
                 limit_length = None,
                 video_quality: list = None):
     
@@ -139,43 +141,8 @@ def get_out_opt(media_type: str, format_type: str,
     else:
         final_video_quality = video_qualities_list[video_quality[0]][video_quality[1]]
 
-    # cookies
-    original_cookie_path = '/etc/secrets/cookies.txt' 
-    cookie_path = os.path.join(out_folder, 'fake_cookies.txt')
-
-    if not os.path.exists(original_cookie_path):
-        original_cookie_path = '../cookies.txt'
-    shutil.copy2(original_cookie_path, cookie_path)
-
-    # for playlist download, lower rick of being flagged
-    limit_interval_opt = {
-        "socket_timeout": 30, #
-        # "ratelimit": 5000000,
-        # "sleep_interval": 3,
-        # "max_sleep_interval": 8,
-        # "sleep_interval_requests": 1,
-    }
-
-    # options default
     d_opts = {
-        "http_headers": {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-        },
-        **limit_interval_opt,
-
-        # 'extractor_args': {
-        #     'youtube': {
-        #         'player_client': ['web_safari']
-        #     }
-        # },
-        # 'js_runtimes': ['node'],
-        # 'restrictfilenames': True,
-        # 'windowsfilenames': True,
-        # 'replace_in_metadata': {
-        #     'title': {'"': "'"},
-        # },
-
-        'cookiefile': cookie_path,
+        "socket_timeout": 30,
         'nocheckcertificate': False,
         'outtmpl': out_path,
         'match_filter': limit_duration_s(limit_length),
@@ -185,6 +152,17 @@ def get_out_opt(media_type: str, format_type: str,
         'cachedir': os.path.join(out_folder, '.cache')
     }
     
+    if youtube:
+        d_opts.update(youtube_options())
+
+    if not youtube or os.getenv("YOUTUBE_USE_COOKIES", "true").lower() not in ("false", "0", "no"):
+        source = Path("/etc/secrets/cookies.txt")
+        if not source.is_file():
+            source = Path(__file__).resolve().parents[1] / "cookies.txt"
+        if source.is_file():
+            # yt-dlp writes back its cookie jar. Keep the mounted secret read-only.
+            d_opts["cookiefile"] = shutil.copyfile(source, os.path.join(out_folder, "cookies.txt"))
+
     # options
     opts = {
         'audio':{
@@ -286,16 +264,13 @@ def run_sync_download(url_str: str,
 
     
     
-    opts = get_out_opt(
-        media_type, 
-        format_type, 
-        download_dir, 
-        out_path, 
-        limit_length=limit_length,
-        video_quality=video_quality
-    )
-    
+    opts = {}
     try:
+        opts = get_out_opt(
+            media_type, format_type, download_dir, out_path,
+            youtube=is_youtube(url_str), limit_length=limit_length,
+            video_quality=video_quality
+        )
         return_info = dict()
         # return {'limit': True}
         
@@ -372,9 +347,17 @@ def run_sync_download(url_str: str,
             return return_obj
         
     except Exception as e:
+        shutil.rmtree(download_dir, ignore_errors=True)
+        if isinstance(e, YouTubeUnavailable):
+            raise
+        if isinstance(e, yt_dlp.utils.DownloadError) and "logger" in opts:
+            check_access(opts["logger"], e)
         print('\n\n(run sync) =====>> yt dlp block caught an internal error:')
         print(f"(run sync) Error Type: {type(e).__name__}")
         print(f"(run sync) Error Message: {e}")
         return {}
+    finally:
+        if "cookiefile" in opts:
+            Path(opts["cookiefile"]).unlink(missing_ok=True)
         
 

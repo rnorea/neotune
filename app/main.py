@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 
 from app.schemas import ProcessRequest, DownloadRequest, ProcessOut
 from bot.bot_main import ptb_app as bot_app
+from process_logic.youtube import is_youtube, check_cooldown, YouTubeUnavailable
 from process_logic.url_pattern import extract_video_id
 from process_logic.logic import run_sync_download, construct_file_path, cleanup_folder, get_file_path
 from process_logic.rate_limit import clear_req_log, is_rate_limited
@@ -132,6 +133,14 @@ async def telegram_webhook(
     return {"status": "ok"}
 
 
+def youtube_http_error(exc: YouTubeUnavailable):
+    return HTTPException(
+        status_code=503 if exc.retry_after else 502,
+        detail=str(exc),
+        headers={"Retry-After": str(exc.retry_after)} if exc.retry_after else None,
+    )
+
+
 @app.post('/api/process', response_model=ProcessOut, status_code=201)
 async def process(request: Request, payload: ProcessRequest, background_tasks: BackgroundTasks, x_device_id: str | None = Header(None)):
     if not x_device_id:
@@ -145,6 +154,12 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
     format_type = payload.format_type
 
     identifier = f"web:{request.client.host}-{x_device_id}"
+    youtube_request = is_youtube(url_str)
+    if youtube_request:
+        try:
+            check_cooldown()
+        except YouTubeUnavailable as exc:
+            raise youtube_http_error(exc) from exc
     
     limit = is_rate_limited(identifier)
     is_limit = limit.get('limit', False)
@@ -209,7 +224,6 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
         last_download_platform = request.app.state.last_download_platform
         current_download_platform = extract_video_id(url_str)['platform']
         is_same_platform = current_download_platform == last_download_platform
-        is_youtube = current_download_platform == 'youtube'
 
         request.app.state.last_download_platform = current_download_platform        
         async with request.app.state.download_semaphore:
@@ -217,7 +231,7 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
                 if is_same_platform:
                     print('\n[/process] --> Same platform')
                     await asyncio.sleep(1)
-                if is_youtube:
+                if youtube_request:
                     print('\n[/process] --> Youtube')
                     async with request.app.state.yt_semaphore:
                         await asyncio.sleep(1)
@@ -230,6 +244,8 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
                         asyncio.to_thread(download_func),
                         timeout=DOWNLOAD_TIMEOUT
                     )
+            except YouTubeUnavailable as exc:
+                raise youtube_http_error(exc) from exc
             except asyncio.TimeoutError:
                 print('\n[FastAPI /process] Download timed out')
                 raise HTTPException(status_code=408, 
@@ -237,7 +253,7 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
             except Exception as e:
                 print('\n[FastAPI /process] Download failed: ', e)
                 raise HTTPException(status_code=500, 
-                                    detail=f"Download failed: {e}")
+                                    detail="Download failed")
         # '''
         
         
@@ -254,6 +270,8 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
             }
         ''' 
 
+        if not info:
+            raise HTTPException(400, "Could not process this media.")
         abs_path = os.path.abspath(info['file_path'])
         print('\n---> file processed')
         print("---> absolute path: ", abs_path)
@@ -267,6 +285,8 @@ async def process(request: Request, payload: ProcessRequest, background_tasks: B
             'limit': {}
         }
         
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"{media_type.title()} processing failed: {str(e)}")
 

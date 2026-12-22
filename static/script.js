@@ -405,9 +405,11 @@ async function downloadRequest({user_id, format, selectedType,title, size}){
   }   
 }
 // error feedback
-function errorFeedback(){
+function errorFeedback(message){
 
   loading({status:false})
+  if (message) document.getElementById('status-text').textContent = message
+  disabledDownloader(false)
   disableControllers(false)
 
   console.error("Server could not process the URL.")
@@ -430,8 +432,11 @@ async function processRequest({format, url}){
     });
 
     if(!res.ok){
+      const message = [502, 503].includes(res.status)
+        ? (await res.json().catch(() => ({}))).detail
+        : null
       setTimeout(()=>{
-        errorFeedback()
+        errorFeedback(message)
       }, 500)
       return
     }
